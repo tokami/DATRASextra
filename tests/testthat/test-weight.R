@@ -37,7 +37,8 @@ testthat::test_that("lw_pars produces same result as manual a*L^b calculation", 
 
 testthat::test_that("weight at length uses the mid length of each length class", {
   a <- 0.01; b <- 3
-  out <- add_weight_at_length(dab_n, lw_pars = c(a = a, b = b))
+  out <- add_weight_at_length(dab_n, lw_pars = c(a = a, b = b),
+                              lw_unit = "g_cm", weight_unit = "g")
   cm_breaks <- attr(out, "cm.breaks")
   nl <- length(cm_breaks)
   mid_lengths <- cm_breaks[-nl] + diff(cm_breaks) / 2
@@ -118,4 +119,154 @@ testthat::test_that("add_total_weight_by_haul passes lw_pars through", {
   out <- add_total_weight_by_haul(dab_n, lw_pars = c(a = 0.00832, b = 3.09))
   testthat::expect_true(!is.null(out[["HH"]][["HaulWgt"]]))
   testthat::expect_true(all(out[["HH"]][["HaulWgt"]] >= 0))
+})
+
+
+## Units (issue #51) -----------------------------------------------------------
+
+testthat::test_that("weights are in kg by default and in g on request", {
+  out_kg <- add_weight_at_length(dab_n)
+  out_g <- add_weight_at_length(dab_n, weight_unit = "g")
+  testthat::expect_identical(attr(out_kg, "weight_unit"), "kg")
+  testthat::expect_identical(attr(out_g, "weight_unit"), "g")
+  testthat::expect_equal(unclass(out_kg[["HH"]][["Wgt"]]) * 1000,
+                         unclass(out_g[["HH"]][["Wgt"]]))
+
+  hw_kg <- add_total_weight_by_haul(dab_n)
+  hw_g <- add_total_weight_by_haul(dab_n, weight_unit = "g")
+  testthat::expect_identical(attr(hw_kg, "weight_unit"), "kg")
+  testthat::expect_equal(hw_kg[["HH"]][["HaulWgt"]] * 1000,
+                         hw_g[["HH"]][["HaulWgt"]])
+})
+
+testthat::test_that("add_total_weight_by_haul converts an existing Wgt", {
+  x_g <- add_weight_at_length(dab_n, weight_unit = "g")
+  out <- add_total_weight_by_haul(x_g)
+  ref <- add_total_weight_by_haul(dab_n)
+  testthat::expect_identical(attr(out, "weight_unit"), "kg")
+  testthat::expect_equal(out[["HH"]][["HaulWgt"]], ref[["HH"]][["HaulWgt"]])
+  testthat::expect_equal(unclass(out[["HH"]][["Wgt"]]),
+                         unclass(ref[["HH"]][["Wgt"]]))
+})
+
+testthat::test_that("lw_unit converts a to the g and cm scale", {
+  a <- 0.00832; b <- 3.09
+  ref <- add_weight_at_length(dab_n, lw_pars = c(a = a, b = b),
+                              lw_unit = "g_cm")
+  out_kg <- add_weight_at_length(dab_n, lw_pars = c(a = a / 1000, b = b),
+                                 lw_unit = "kg_cm")
+  out_mm <- add_weight_at_length(dab_n, lw_pars = c(a = a / 10^b, b = b),
+                                 lw_unit = "g_mm")
+  testthat::expect_equal(out_kg[["HH"]][["Wgt"]], ref[["HH"]][["Wgt"]])
+  testthat::expect_equal(out_mm[["HH"]][["Wgt"]], ref[["HH"]][["Wgt"]])
+})
+
+testthat::test_that("lw_pars without lw_unit give a message on the units", {
+  testthat::expect_message(
+    add_weight_at_length(dab_n, lw_pars = c(a = 0.00832, b = 3.09)),
+    "g and length in cm"
+  )
+  testthat::expect_no_message(
+    add_weight_at_length(dab_n, lw_pars = c(a = 0.00832, b = 3.09),
+                         lw_unit = "g_cm")
+  )
+})
+
+testthat::test_that("parameters in the wrong units give a warning", {
+  a <- 0.00832; b <- 3.09
+  testthat::expect_no_warning(
+    add_weight_at_length(dab_n, lw_pars = c(a = a, b = b), lw_unit = "g_cm")
+  )
+  ## a for weight in kg, or for length in mm, given as if for g and cm
+  testthat::expect_warning(
+    add_weight_at_length(dab_n, lw_pars = c(a = a / 1000, b = b),
+                         lw_unit = "g_cm"),
+    "Implausible length-weight parameters"
+  )
+  testthat::expect_warning(
+    add_weight_at_length(dab_n, lw_pars = c(a = a / 10^b, b = b),
+                         lw_unit = "g_cm"),
+    "Implausible length-weight parameters"
+  )
+})
+
+testthat::test_that("species without species_info parameters get a range check", {
+  x <- dab_n
+  x[["HL"]]$Valid_Aphia <- -1L
+  testthat::expect_warning(
+    .check_lw_pars(x, data.frame(a = 1e-5, b = 3), -1L),
+    "outside"
+  )
+  testthat::expect_no_warning(
+    .check_lw_pars(x, data.frame(a = 0.008, b = 3), -1L)
+  )
+})
+
+testthat::test_that("species_info a and aFG are on the g and cm scale", {
+  testthat::expect_true(all(species_info$a > 1e-6 & species_info$a < 1,
+                            na.rm = TRUE))
+  testthat::expect_true(all(species_info$aFG > 1e-6 & species_info$aFG < 1,
+                            na.rm = TRUE))
+})
+
+testthat::test_that("weight_unit survives subset() and c()", {
+  out <- add_total_weight_by_haul(dab_n)
+  sub <- subset(out, Year == out[["HH"]]$Year[1])
+  testthat::expect_identical(attr(sub, "weight_unit"), "kg")
+  yrs <- unique(out[["HH"]]$Year)
+  if (length(yrs) > 1) {
+    a <- subset(out, Year == yrs[1])
+    b <- subset(out, Year != yrs[1])
+    testthat::expect_identical(attr(c(a, b), "weight_unit"), "kg")
+  }
+})
+
+testthat::test_that("c() converts inputs with different weight units", {
+  out <- add_total_weight_by_haul(dab_n)
+  yrs <- unique(out[["HH"]]$Year)
+  a <- subset(out, Year == yrs[1])
+  b <- add_total_weight_by_haul(subset(dab_n, Year != yrs[1]),
+                                weight_unit = "g")
+  testthat::expect_message(ab <- c(a, b), "Converting the weights")
+  testthat::expect_identical(attr(ab, "weight_unit"), "kg")
+  ref <- c(a, add_total_weight_by_haul(subset(dab_n, Year != yrs[1])))
+  testthat::expect_equal(ab[["HH"]]$HaulWgt, ref[["HH"]]$HaulWgt)
+})
+
+testthat::test_that("changing the unit converts HaulWgt and HaulWgtPerMin", {
+  x <- add_total_weight_by_haul(dab_n, per_minute = TRUE, weight_unit = "g")
+  ## recompute Wgt in kg: existing HaulWgt / HaulWgtPerMin follow
+  y <- add_weight_at_length(x)
+  testthat::expect_equal(y[["HH"]]$HaulWgt, x[["HH"]]$HaulWgt / 1000)
+  testthat::expect_equal(y[["HH"]]$HaulWgt, rowSums(y[["HH"]]$Wgt),
+                         ignore_attr = TRUE)
+  ## per_minute = FALSE keeps an old HaulWgtPerMin, now in kg
+  z <- add_total_weight_by_haul(x)
+  testthat::expect_equal(z[["HH"]]$HaulWgtPerMin * z[["HH"]]$HaulDur,
+                         z[["HH"]]$HaulWgt)
+})
+
+testthat::test_that("Wgt without weight_unit is taken to be in g", {
+  x <- add_weight_at_length(dab_n, weight_unit = "g")
+  attr(x, "weight_unit") <- NULL
+  testthat::expect_message(out <- add_total_weight_by_haul(x),
+                           "assuming .* in g")
+  ref <- add_total_weight_by_haul(dab_n)
+  testthat::expect_identical(attr(out, "weight_unit"), "kg")
+  testthat::expect_equal(out[["HH"]]$HaulWgt, ref[["HH"]]$HaulWgt)
+})
+
+testthat::test_that("unknown weight units give an error", {
+  x <- add_weight_at_length(dab_n)
+  attr(x, "weight_unit") <- "t"
+  testthat::expect_error(add_total_weight_by_haul(x), "Unknown weight unit")
+})
+
+testthat::test_that("length-weight arguments are not silently ignored", {
+  x <- add_weight_at_length(dab_n)
+  testthat::expect_warning(
+    add_total_weight_by_haul(x, lw_pars = c(a = 0.01, b = 3)),
+    "'lw_pars' ignored"
+  )
+  testthat::expect_no_warning(add_total_weight_by_haul(x))
 })

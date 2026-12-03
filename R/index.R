@@ -12,7 +12,8 @@
 #' @param x A `datras_raw` object whose `HH` table contains `value_var`.
 #' @param value_var Name of the `HH` column containing per-haul values.
 #'   Default `"HaulN"` (total numbers per haul, added by
-#'   [add_total_numbers_by_haul()]). Use `"HaulWgt"` for a biomass index. The
+#'   [add_total_numbers_by_haul()]). Use `"HaulWgt"` for a biomass index (by
+#'   default in kg, see [add_total_weight_by_haul()]). The
 #'   column may be a numeric vector (single group) or a matrix (one column per
 #'   length group); in the latter case one index is computed per column.
 #' @param strata_var Character vector naming one or more `HH` columns that
@@ -20,7 +21,8 @@
 #' @param cpue_method Standardisation method applied to `value_var`:
 #'   `"per_swept_area"` (per km^2 swept; requires `SweptArea` from
 #'   [add_swept_area()]), `"per_hour"` (per hour; uses `HaulDur`), or `"count"`
-#'   (no standardisation, raw totals per haul).
+#'   (no standardisation, raw totals per haul). With `value_var = "HaulWgt"`
+#'   in kg and `"per_swept_area"`, the index is in kg per km^2.
 #' @param by Character vector of `HH` column names for which separate indices
 #'   are computed (e.g. `"Year"`, `c("Year", "Quarter")`). Use `NULL` for a
 #'   single overall index.
@@ -528,7 +530,8 @@ plot_stratified_index <- function(x,
 #'   length class, so that `surveyIndex::getSurveyIdx()` gives an index for
 #'   each (as for age groups).
 #' @param scale Number the catch is multiplied by, e.g. `1 / 1000` for the
-#'   weight in kg from `HaulWgt` in g. Default 1.
+#'   weight in t from `HaulWgt` in kg (the default unit of
+#'   [add_total_weight_by_haul()]). Default 1.
 #' @param factors Columns of `HH` to turn into factors without unused levels.
 #'   Default `c("Year", "Gear", "Ship", "Quarter")`; columns that are missing
 #'   are skipped.

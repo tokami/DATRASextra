@@ -1191,10 +1191,13 @@ print.datras_raw <- function(x, ...) {
 
   hn_cols <- grep("^HaulWgt$|^HaulWgt\\.", names(hh), value = TRUE, perl = TRUE)
   if (length(hn_cols) > 0) {
+    w_unit <- attr(x, "weight_unit")
+    w_unit <- if (is.null(w_unit)) "" else paste0(" (", w_unit, ")")
     if (!is.null(colnames(hh[[hn_cols]]))) {
-      cat("HaulWgt by length:", paste(colnames(hh[[hn_cols]]), collapse = ", "), "\n")
+      cat("HaulWgt", w_unit, " by length: ",
+          paste(colnames(hh[[hn_cols]]), collapse = ", "), "\n", sep = "")
     } else {
-      cat("HaulWgt present\n")
+      cat("HaulWgt present", w_unit, "\n", sep = "")
     }
   }
 
@@ -1365,6 +1368,21 @@ c.datras_raw <- function(...) {
     }
   }
 
+  ## Weights of all inputs in one unit: that of the first input with one,
+  ## or kg. DATRAS::c.DATRASraw drops the attribute, so it is set again below.
+  has_w <- vapply(args, function(a)
+    any(.weight_cols %in% names(a[["HH"]])), logical(1))
+  w_unit <- NULL
+  if (any(has_w)) {
+    units <- unlist(lapply(args[has_w], attr, which = "weight_unit"))
+    w_unit <- if (length(units) > 0) units[1] else "kg"
+    if (length(unique(units)) > 1L || length(units) < sum(has_w)) {
+      message("Converting the weights of all inputs to '", w_unit, "'.")
+    }
+    args[has_w] <- lapply(args[has_w], .convert_weight_unit, to = w_unit,
+                          verbose = FALSE)
+  }
+
   ## DATRAS::c.DATRASraw rebuilds the object and keeps only the tables, so the
   ## extraction records of the inputs have to be merged back in explicitly.
   rec <- .extraction_merge(...)
@@ -1372,6 +1390,23 @@ c.datras_raw <- function(...) {
   ans <- do.call(getFromNamespace("c.DATRASraw", "DATRAS"), args)
   ans <- .add_class_datras(ans)
   if (nrow(rec) > 0) attr(ans, "extraction") <- rec
+
+  if (!is.null(w_unit)) attr(ans, "weight_unit") <- w_unit
+
+  ## Keep the unit of swept area if all inputs agree
+  units <- lapply(args, attr, which = "swept_area_unit")
+  is_null <- vapply(units, is.null, logical(1))
+  if (!all(is_null)) {
+    u <- unique(unlist(units))
+    if (length(u) == 1L && !any(is_null)) {
+      attr(ans, "swept_area_unit") <- u
+    } else {
+      warning("The inputs differ in attribute 'swept_area_unit' (",
+              paste(vapply(units, function(z) if (is.null(z)) "none" else z,
+                           character(1)), collapse = ", "),
+              "); it is dropped.", call. = FALSE)
+    }
+  }
   ans
 }
 

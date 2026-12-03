@@ -758,7 +758,10 @@ plot_length_distribution <- function(x,
 
   agg_fun  <- if (identical(agg, "sum")) colSums else colMeans
   ylab_N   <- if (identical(agg, "sum")) "Total numbers"      else "Mean numbers per haul"
-  ylab_Wgt <- if (identical(agg, "sum")) "Total weight (g)" else "Mean weight per haul (g)"
+  w_unit <- attr(x, "weight_unit")
+  w_unit <- if (is.null(w_unit)) "" else paste0(" (", w_unit, ")")
+  ylab_Wgt <- paste0(if (identical(agg, "sum")) "Total weight" else "Mean weight per haul",
+                     w_unit)
 
   ## group colours for length_cuts
   cuts <- sort(length_cuts)

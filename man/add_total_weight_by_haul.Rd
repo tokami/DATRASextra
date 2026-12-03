@@ -12,7 +12,9 @@ add_total_weight_by_haul(
   lw_source = c("lookup", "ca"),
   lw_pars = NULL,
   length_cuts = NULL,
-  per_minute = FALSE
+  per_minute = FALSE,
+  weight_unit = c("kg", "g"),
+  lw_unit = NULL
 )
 }
 \arguments{
@@ -43,6 +45,14 @@ increasing.}
 \item{per_minute}{Logical. If \code{TRUE}, add \code{HaulWgtPerMin}, calculated as
 \code{HaulWgt} divided by haul duration in minutes. If \code{FALSE}, only \code{HaulWgt}
 is added.}
+
+\item{weight_unit}{Unit of \code{HaulWgt}: \code{"kg"} (default) or \code{"g"}. If \code{Wgt}
+is already in \code{HH} in the other unit (\code{attr(x, "weight_unit")}), it is
+converted. \code{Wgt} without this attribute (from earlier versions of the
+package) is taken to be in g.}
+
+\item{lw_unit}{Units of custom \code{lw_pars}, passed to
+\code{\link[=add_weight_at_length]{add_weight_at_length()}}.}
 }
 \value{
 A \code{datras_raw} object with \code{HaulWgt} added to \code{HH}. If
@@ -58,7 +68,9 @@ as biomass per minute. Length classes can also be aggregated into coarser
 bins via \code{length_cuts}.
 
 If weight-at-length information is not already present, the function first
-calls \code{\link[=add_weight_at_length]{add_weight_at_length()}} to create \code{x[["HH"]][["Wgt"]]}.
+calls \code{\link[=add_weight_at_length]{add_weight_at_length()}} to create \code{x[["HH"]][["Wgt"]]}. Otherwise the
+existing \code{Wgt} is used, and the arguments for the length-weight relationship
+are ignored with a warning.
 
 Weight-at-length is calculated as:
 \deqn{
@@ -78,6 +90,14 @@ If \code{per_minute = TRUE}, the function also adds
 \code{HaulDur}. If \code{HaulWgt} is a matrix, each row is divided by the corresponding
 haul duration.
 }
+\section{Units}{
+
+\code{HaulWgt} is in kg by default (\code{weight_unit}), and \code{HaulWgtPerMin} in kg
+per minute. With swept area in \eqn{km^2} from \code{\link[=add_swept_area]{add_swept_area()}},
+\code{HaulWgt / SweptArea} is the biomass in kg per \eqn{km^2}. See
+\code{\link[=add_weight_at_length]{add_weight_at_length()}} for the units of the length-weight parameters.
+}
+
 \examples{
 ## Add numbers at length
 dab <- add_numbers_at_length(dab)
@@ -90,6 +110,12 @@ x <- add_total_weight_by_haul(dab, per_minute = TRUE)
 
 ## Use length-weight parameters from the species_info table
 x <- add_total_weight_by_haul(dab, lw_source = "lookup")
+
+## Biomass per swept area in kg per km^2
+\dontrun{
+x <- add_swept_area(x)
+x[["HH"]]$CPUE_W <- x[["HH"]]$HaulWgt / x[["HH"]]$SweptArea
+}
 
 }
 \seealso{

@@ -18,8 +18,10 @@ A data frame with columns:
 \item{bodyShape}{General body shape category (e.g., fusiform, elongate, flat).}
 \item{maxL}{Maximum observed length (cm).}
 \item{Lm}{Length at maturity (cm).}
-\item{a}{Length–weight relationship parameter \(a\) (in \(W = a L^b\)).}
-\item{b}{Length–weight relationship parameter \(b\) (in \(W = a L^b\)).}
+\item{a}{Length-weight relationship parameter \(a\) (in \(W = a L^b\),
+with weight \(W\) in g and length \(L\) in cm; median over the FishBase
+records of the species).}
+\item{b}{Length-weight relationship parameter \(b\) (in \(W = a L^b\)).}
 \item{Loo}{Asymptotic length from the von Bertalanffy growth model (cm).}
 \item{K}{Growth coefficient from the von Bertalanffy model (1/year).}
 \item{to}{Theoretical age at zero length \(t_0\) from the von Bertalanffy model (years).}
@@ -29,8 +31,9 @@ A data frame with columns:
 \item{funcGroupDenderen}{Functional group following van Denderen et al. (2020).}
 \item{funcGroupMildenberger}{Functional group following Mildenberger et al. (2025).}
 \item{funcGroupWalkerAll}{Unified or merged functional grouping combining multiple classification sources.}
-\item{aFG}{Length–weight relationship parameter \(a\) (in \(W = a L^b\)) used in FishGlobe.}
-\item{bFG}{Length–weight relationship parameter \(b\) (in \(W = a L^b\)) used in FishGlobe.}
+\item{aFG}{Length-weight relationship parameter \(a\) (in \(W = a L^b\),
+with \(W\) in g and \(L\) in cm) used in FishGlob.}
+\item{bFG}{Length-weight relationship parameter \(b\) (in \(W = a L^b\)) used in FishGlob.}
 }
 }
 \source{

@@ -24,7 +24,9 @@ per column.}
 
 \item{cpue_method}{Standardisation applied to \code{value_var} before weighting:
 \code{"per_swept_area"} (per km^2; requires \code{SweptArea}), \code{"per_hour"} (per
-hour; uses \code{HaulDur}), or \code{"count"} (raw totals). Default
+hour; uses \code{HaulDur}), or \code{"count"} (raw totals). With \code{HaulWgt} in kg
+(the default of \code{\link[=add_total_weight_by_haul]{add_total_weight_by_haul()}}), \code{"per_swept_area"} gives
+kg per km^2. Default
 \code{"per_swept_area"}.}
 
 \item{by}{Character vector of \code{HH} columns used to define groups (e.g.

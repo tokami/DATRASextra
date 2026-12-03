@@ -29,7 +29,8 @@ length class, so that \code{surveyIndex::getSurveyIdx()} gives an index for
 each (as for age groups).}
 
 \item{scale}{Number the catch is multiplied by, e.g. \code{1 / 1000} for the
-weight in kg from \code{HaulWgt} in g. Default 1.}
+weight in t from \code{HaulWgt} in kg (the default unit of
+\code{\link[=add_total_weight_by_haul]{add_total_weight_by_haul()}}). Default 1.}
 
 \item{factors}{Columns of \code{HH} to turn into factors without unused levels.
 Default \code{c("Year", "Gear", "Ship", "Quarter")}; columns that are missing

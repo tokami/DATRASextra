@@ -12,6 +12,8 @@ add_weight_at_length(
   lw_source = c("lookup", "ca"),
   lw_pars = NULL,
   lookup_as_backup = FALSE,
+  weight_unit = c("kg", "g"),
+  lw_unit = NULL,
   verbose = TRUE
 )
 }
@@ -55,10 +57,21 @@ used as a fallback for any species not covered.}
 \code{species_info} lookup table is used when \code{CA} data are insufficient.
 Default: \code{FALSE}.}
 
+\item{weight_unit}{Unit of the weights added to \code{HH}: \code{"kg"} (default) or
+\code{"g"}. The unit is stored in \code{attr(x, "weight_unit")}.}
+
+\item{lw_unit}{Units of custom \code{lw_pars}: \code{"g_cm"} (weight in g, length in
+cm, as in FishBase and \code{species_info}), \code{"kg_cm"} (weight in kg, length
+in cm) or \code{"g_mm"} (weight in g, length in mm). \code{a} is converted to the g
+and cm scale; \code{b} does not depend on the units. If \code{NULL} (default),
+\code{"g_cm"} is assumed, with a message when \code{lw_pars} is given. Ignored
+without \code{lw_pars}.}
+
 \item{verbose}{Logical. If \code{TRUE} (default), progress messages are printed.}
 }
 \value{
-A \code{datras_raw} object with estimated weight information added.
+A \code{datras_raw} object with the matrix \code{Wgt} (weight at length per
+haul, in \code{weight_unit}) added to \code{HH} and the attribute \code{"weight_unit"}.
 }
 \description{
 Estimate catch weight from length data and add the resulting weight fields to
@@ -85,6 +98,23 @@ fitted and predicted lengths are on the same scale.
 When \code{lw_source = "lookup"}, parameters \code{a} and \code{b} are taken from the
 built-in \code{species_info} table, matched by \code{Valid_Aphia}.
 }
+\section{Units}{
+
+Lengths in DATRAS are converted to cm (\code{LngtCm}) and individual weights in
+\code{CA} (\code{IndWgt}) are in g. The parameters from \code{CA} and from \code{species_info}
+are therefore on the g and cm scale, and so must custom \code{lw_pars}, unless
+\code{lw_unit} says otherwise. Mixing up these units changes the weights about
+1000-fold. A warning is therefore given when custom parameters give more
+than 10 times or less than a tenth of the weight from \code{species_info} at the
+median length of the species, or, for species without parameters in
+\code{species_info}, when \code{a} (on the g and cm scale) is outside 1e-4 to 1.
+
+The weights in \code{Wgt} are returned in kg by default (\code{weight_unit}). With
+swept area in \eqn{km^2} from \code{\link[=add_swept_area]{add_swept_area()}}, \code{HaulWgt / SweptArea}
+(see \code{\link[=add_total_weight_by_haul]{add_total_weight_by_haul()}}) is then the biomass in kg per
+\eqn{km^2}.
+}
+
 \examples{
 
 ## Add numbers at length
@@ -101,6 +131,13 @@ x <- add_weight_at_length(dab, lw_pars = c(a = 0.00832, b = 3.09))
 
 ## Custom parameters (single species) - data frame
 x <- add_weight_at_length(dab, lw_pars = data.frame(a = 0.00832, b = 3.09))
+
+## Custom parameters for weight in g and length in mm
+x <- add_weight_at_length(dab, lw_pars = c(a = 0.00832 / 10^3.09, b = 3.09),
+                          lw_unit = "g_mm")
+
+## Weights in g instead of kg
+x <- add_weight_at_length(dab, weight_unit = "g")
 
 \dontrun{
 ## Custom parameters for multiple species

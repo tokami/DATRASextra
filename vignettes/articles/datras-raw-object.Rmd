@@ -162,7 +162,8 @@ Length classes can be changed with `cm_breaks` or `by`; see
 # Weight-at-length: the `Wgt` matrix
 
 `add_weight_at_length()` converts numbers to weight using a length-weight
-relationship and adds a matrix `Wgt` to `HH` with the same shape as `N`:
+relationship (weight in g for length in cm) and adds a matrix `Wgt` to `HH`
+with the same shape as `N`, with the weight in kg by default:
 
 ```{r, eval = TRUE, echo = TRUE, fig.alt = ""}
 ## Add weight-at-length

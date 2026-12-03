@@ -65,42 +65,50 @@ export(summarise_catch)
 export(verify_extraction)
 export(write_datras)
 export(write_manifest)
-importFrom(DATRAS,downloadExchange)
-importFrom(DATRAS,getDatrasExchange)
+importFrom(DATRAS,
+  downloadExchange,
+  getDatrasExchange
+)
 importFrom(grDevices,grey)
-importFrom(graphics,abline)
-importFrom(graphics,axis)
-importFrom(graphics,barplot)
-importFrom(graphics,box)
-importFrom(graphics,hist)
-importFrom(graphics,image)
-importFrom(graphics,layout)
-importFrom(graphics,legend)
-importFrom(graphics,lines)
-importFrom(graphics,mtext)
-importFrom(graphics,par)
-importFrom(graphics,plot.new)
-importFrom(graphics,points)
-importFrom(graphics,polygon)
-importFrom(stats,aggregate)
-importFrom(stats,approx)
-importFrom(stats,coefficients)
-importFrom(stats,lm)
-importFrom(stats,median)
-importFrom(stats,na.omit)
-importFrom(stats,predict)
-importFrom(stats,qt)
-importFrom(stats,quantile)
-importFrom(stats,reshape)
-importFrom(stats,setNames)
-importFrom(stats,var)
-importFrom(stats,weighted.mean)
-importFrom(stats,xtabs)
-importFrom(utils,URLencode)
-importFrom(utils,capture.output)
-importFrom(utils,data)
-importFrom(utils,getFromNamespace)
-importFrom(utils,setTxtProgressBar)
-importFrom(utils,txtProgressBar)
-importFrom(utils,unzip)
-importFrom(utils,write.table)
+importFrom(graphics,
+  abline,
+  axis,
+  barplot,
+  box,
+  hist,
+  image,
+  layout,
+  legend,
+  lines,
+  mtext,
+  par,
+  plot.new,
+  points,
+  polygon
+)
+importFrom(stats,
+  aggregate,
+  approx,
+  coefficients,
+  lm,
+  median,
+  na.omit,
+  predict,
+  qt,
+  quantile,
+  reshape,
+  setNames,
+  var,
+  weighted.mean,
+  xtabs
+)
+importFrom(utils,
+  URLencode,
+  capture.output,
+  data,
+  getFromNamespace,
+  setTxtProgressBar,
+  txtProgressBar,
+  unzip,
+  write.table
+)

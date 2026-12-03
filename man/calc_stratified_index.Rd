@@ -19,7 +19,8 @@ calc_stratified_index(
 
 \item{value_var}{Name of the \code{HH} column containing per-haul values.
 Default \code{"HaulN"} (total numbers per haul, added by
-\code{\link[=add_total_numbers_by_haul]{add_total_numbers_by_haul()}}). Use \code{"HaulWgt"} for a biomass index. The
+\code{\link[=add_total_numbers_by_haul]{add_total_numbers_by_haul()}}). Use \code{"HaulWgt"} for a biomass index (by
+default in kg, see \code{\link[=add_total_weight_by_haul]{add_total_weight_by_haul()}}). The
 column may be a numeric vector (single group) or a matrix (one column per
 length group); in the latter case one index is computed per column.}
 
@@ -29,7 +30,8 @@ define strata. Default \code{"StatRec"} (ICES statistical rectangles).}
 \item{cpue_method}{Standardisation method applied to \code{value_var}:
 \code{"per_swept_area"} (per km^2 swept; requires \code{SweptArea} from
 \code{\link[=add_swept_area]{add_swept_area()}}), \code{"per_hour"} (per hour; uses \code{HaulDur}), or \code{"count"}
-(no standardisation, raw totals per haul).}
+(no standardisation, raw totals per haul). With \code{value_var = "HaulWgt"}
+in kg and \code{"per_swept_area"}, the index is in kg per km^2.}
 
 \item{by}{Character vector of \code{HH} column names for which separate indices
 are computed (e.g. \code{"Year"}, \code{c("Year", "Quarter")}). Use \code{NULL} for a

@@ -1,7 +1,7 @@
 Package: DATRASextra
 Title: Download, Process and Analyse ICES DATRAS Trawl Survey Data
-Version: 0.6.1
-Date: 2026-10-16
+Version: 0.6.2
+Date: 2026-12-03
 Authors@R:
     c(person("Tobias", "Mildenberger",
            role = c("aut", "cre"),
@@ -65,4 +65,4 @@ Language: en-GB
 Roxygen: list(markdown = TRUE)
 Config/testthat/edition: 3
 VignetteBuilder: knitr
-Config/roxygen2/version: 8.0.0
+Config/roxygen2/version: 8.1.1

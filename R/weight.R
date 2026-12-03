@@ -192,6 +192,14 @@ check_weights <- function (x,
 ##' @param max_weight Optional numeric value giving the maximum individual
 ##'   weight in grams to retain when fitting the length-weight relationship.
 ##'   Observations above this value are excluded.
+##' @param weight_unit Unit of the weights added to `HH`: `"kg"` (default) or
+##'   `"g"`. The unit is stored in `attr(x, "weight_unit")`.
+##' @param lw_unit Units of custom `lw_pars`: `"g_cm"` (weight in g, length in
+##'   cm, as in FishBase and `species_info`), `"kg_cm"` (weight in kg, length
+##'   in cm) or `"g_mm"` (weight in g, length in mm). `a` is converted to the g
+##'   and cm scale; `b` does not depend on the units. If `NULL` (default),
+##'   `"g_cm"` is assumed, with a message when `lw_pars` is given. Ignored
+##'   without `lw_pars`.
 ##' @param plus_group Logical. If `TRUE` the mid length of the last length bin
 ##'   is not taken halfway to its upper limit, which might be `Inf` or
 ##'   arbitrarily high and result in an unrealistically high weight for that
@@ -234,7 +242,23 @@ check_weights <- function (x,
 ##' When `lw_source = "lookup"`, parameters `a` and `b` are taken from the
 ##' built-in `species_info` table, matched by `Valid_Aphia`.
 ##'
-##' @return A `datras_raw` object with estimated weight information added.
+##' @section Units:
+##' Lengths in DATRAS are converted to cm (`LngtCm`) and individual weights in
+##' `CA` (`IndWgt`) are in g. The parameters from `CA` and from `species_info`
+##' are therefore on the g and cm scale, and so must custom `lw_pars`, unless
+##' `lw_unit` says otherwise. Mixing up these units changes the weights about
+##' 1000-fold. A warning is therefore given when custom parameters give more
+##' than 10 times or less than a tenth of the weight from `species_info` at the
+##' median length of the species, or, for species without parameters in
+##' `species_info`, when `a` (on the g and cm scale) is outside 1e-4 to 1.
+##'
+##' The weights in `Wgt` are returned in kg by default (`weight_unit`). With
+##' swept area in \eqn{km^2} from [add_swept_area()], `HaulWgt / SweptArea`
+##' (see [add_total_weight_by_haul()]) is then the biomass in kg per
+##' \eqn{km^2}.
+##'
+##' @return A `datras_raw` object with the matrix `Wgt` (weight at length per
+##'   haul, in `weight_unit`) added to `HH` and the attribute `"weight_unit"`.
 ##'
 ##' @seealso [check_weights()], [add_total_weight_by_haul()]
 ##'
@@ -255,6 +279,13 @@ check_weights <- function (x,
 ##' ## Custom parameters (single species) - data frame
 ##' x <- add_weight_at_length(dab, lw_pars = data.frame(a = 0.00832, b = 3.09))
 ##'
+##' ## Custom parameters for weight in g and length in mm
+##' x <- add_weight_at_length(dab, lw_pars = c(a = 0.00832 / 10^3.09, b = 3.09),
+##'                           lw_unit = "g_mm")
+##'
+##' ## Weights in g instead of kg
+##' x <- add_weight_at_length(dab, weight_unit = "g")
+##'
 ##' \dontrun{
 ##' ## Custom parameters for multiple species
 ##' pars <- data.frame(
@@ -273,11 +304,17 @@ add_weight_at_length <- function(x,
                                  lw_source = c("lookup", "ca"),
                                  lw_pars = NULL,
                                  lookup_as_backup = FALSE,
+                                 weight_unit = c("kg", "g"),
+                                 lw_unit = NULL,
                                  verbose = TRUE) {
 
   lw_source <- match.arg(lw_source)
+  weight_unit <- match.arg(weight_unit)
 
   .check_class_datras(x)
+
+  ## Existing HaulWgt / HaulWgtPerMin must be in the same unit as the new Wgt
+  x <- .convert_weight_unit(x, weight_unit)
 
   if (!.has_numbers_at_length(x)) stop("Adding weight at length information requires information about the numbers at length. Did you run 'add_numbers_at_length(x)'?")
 
@@ -292,7 +329,16 @@ add_weight_at_length <- function(x,
 
   if (!is.null(lw_pars)) {
     parsed_pars <- .normalize_lw_pars(lw_pars)
+    if (is.null(lw_unit)) {
+      message("Assuming that lw_pars are for weight in g and length in cm ",
+              "(set 'lw_unit' to change this).")
+      lw_unit <- "g_cm"
+    }
+    lw_unit <- match.arg(lw_unit, c("g_cm", "kg_cm", "g_mm"))
+    parsed_pars$a <- .lw_a_to_g_cm(parsed_pars$a, parsed_pars$b, lw_unit)
     has_aphia_col <- "Valid_Aphia" %in% names(parsed_pars)
+    .check_lw_pars(x, parsed_pars,
+                   if (has_aphia_col) parsed_pars$Valid_Aphia else aphia[1])
 
     if (!has_aphia_col && n_aphia > 1) {
       stop(
@@ -401,6 +447,10 @@ add_weight_at_length <- function(x,
 
   }
 
+  ## Weights are calculated (and rounded) in g
+  if (weight_unit == "kg") x[["HH"]]$Wgt <- x[["HH"]]$Wgt / 1000
+  attr(x, "weight_unit") <- weight_unit
+
   unique_warns <- unique(warn_msgs)
   if (length(unique_warns) > 0) {
     warning(
@@ -437,6 +487,12 @@ add_weight_at_length <- function(x,
 ##' @param plus_group Logical. If `TRUE`, all fish at or above the largest
 ##'   length class are accumulated into that class. Passed to
 ##'   [add_weight_at_length()].
+##' @param weight_unit Unit of `HaulWgt`: `"kg"` (default) or `"g"`. If `Wgt`
+##'   is already in `HH` in the other unit (`attr(x, "weight_unit")`), it is
+##'   converted. `Wgt` without this attribute (from earlier versions of the
+##'   package) is taken to be in g.
+##' @param lw_unit Units of custom `lw_pars`, passed to
+##'   [add_weight_at_length()].
 ##' @param lw_source Character string specifying the source of length-weight
 ##'   parameters. One of `"ca"` or `"lookup"`.
 ##' @param lw_pars Optional custom length-weight parameters passed to
@@ -450,7 +506,9 @@ add_weight_at_length <- function(x,
 ##'
 ##' @details
 ##' If weight-at-length information is not already present, the function first
-##' calls [add_weight_at_length()] to create `x[["HH"]][["Wgt"]]`.
+##' calls [add_weight_at_length()] to create `x[["HH"]][["Wgt"]]`. Otherwise the
+##' existing `Wgt` is used, and the arguments for the length-weight relationship
+##' are ignored with a warning.
 ##'
 ##' Weight-at-length is calculated as:
 ##' \deqn{
@@ -470,6 +528,12 @@ add_weight_at_length <- function(x,
 ##' `HaulDur`. If `HaulWgt` is a matrix, each row is divided by the corresponding
 ##' haul duration.
 ##'
+##' @section Units:
+##' `HaulWgt` is in kg by default (`weight_unit`), and `HaulWgtPerMin` in kg
+##' per minute. With swept area in \eqn{km^2} from [add_swept_area()],
+##' `HaulWgt / SweptArea` is the biomass in kg per \eqn{km^2}. See
+##' [add_weight_at_length()] for the units of the length-weight parameters.
+##'
 ##' @return A `datras_raw` object with `HaulWgt` added to `HH`. If
 ##'   `per_minute = TRUE`, `HaulWgtPerMin` is also added.
 ##'
@@ -488,6 +552,12 @@ add_weight_at_length <- function(x,
 ##' ## Use length-weight parameters from the species_info table
 ##' x <- add_total_weight_by_haul(dab, lw_source = "lookup")
 ##'
+##' ## Biomass per swept area in kg per km^2
+##' \dontrun{
+##' x <- add_swept_area(x)
+##' x[["HH"]]$CPUE_W <- x[["HH"]]$HaulWgt / x[["HH"]]$SweptArea
+##' }
+##'
 ##' @export
 add_total_weight_by_haul <- function(x,
                                      max_length = NULL,
@@ -496,9 +566,18 @@ add_total_weight_by_haul <- function(x,
                                      lw_source = c("lookup", "ca"),
                                      lw_pars = NULL,
                                      length_cuts = NULL,
-                                     per_minute = FALSE) {
+                                     per_minute = FALSE,
+                                     weight_unit = c("kg", "g"),
+                                     lw_unit = NULL) {
 
+  ## Before match.arg(), which makes lw_source count as supplied
+  lw_supplied <- c(lw_pars = !is.null(lw_pars), lw_unit = !is.null(lw_unit),
+                   lw_source = !missing(lw_source),
+                   max_length = !is.null(max_length),
+                   max_weight = !is.null(max_weight),
+                   plus_group = !missing(plus_group))
   lw_source <- match.arg(lw_source)
+  weight_unit <- match.arg(weight_unit)
 
   .check_class_datras(x)
 
@@ -508,7 +587,18 @@ add_total_weight_by_haul <- function(x,
                               max_weight = max_weight,
                               plus_group = plus_group,
                               lw_source = lw_source,
-                              lw_pars = lw_pars)
+                              lw_pars = lw_pars,
+                              weight_unit = weight_unit,
+                              lw_unit = lw_unit)
+  } else {
+    if (any(lw_supplied)) {
+      warning("'Wgt' is already in HH, so ",
+              paste0("'", names(lw_supplied)[lw_supplied], "'",
+                     collapse = ", "),
+              " ignored. Call add_weight_at_length() first to recompute ",
+              "the weight at length.", call. = FALSE)
+    }
+    x <- .convert_weight_unit(x, weight_unit)
   }
 
   if (!is.null(length_cuts)) {
@@ -595,6 +685,98 @@ add_total_weight_by_haul <- function(x,
 
   Wgt <- sweep(xsub[["HH"]]$N, 2, LW, "*")
   round(Wgt, 3)
+}
+
+
+## Convert the length-weight parameter a to weight in g and length in cm.
+## W = a * L^b: with L in mm, W = a * (10 L_cm)^b = (a * 10^b) * L_cm^b.
+.lw_a_to_g_cm <- function(a, b, lw_unit) {
+  switch(lw_unit,
+         g_cm = a,
+         kg_cm = a * 1000,
+         g_mm = a * 10^b)
+}
+
+## Warn about custom length-weight parameters (a on the g and cm scale) that
+## suggest wrong units. A mix-up of kg and g, or of mm and cm, changes the
+## weight about 1000-fold, but a stays within the range of real values (a
+## typical a of 0.0076 becomes about 7.6e-6, while real values go down to
+## 1e-5). Hence, where species_info has a and b for the species, compare the
+## weight at the median length in HL with that from species_info; otherwise
+## check the range of a.
+.check_lw_pars <- function(x, pars, aphia, max_ratio = 10,
+                           lower = 1e-4, upper = 1) {
+  msgs <- character()
+  for (i in seq_len(nrow(pars))) {
+    a <- pars$a[i]
+    b <- pars$b[i]
+    if (is.na(a) || is.na(b)) next
+    j <- match(aphia[i], species_info$WoRMS_AphiaID)
+    a_ref <- if (is.na(j)) NA else species_info$a[j]
+    b_ref <- if (is.na(j)) NA else species_info$b[j]
+    len <- x[["HL"]]$LngtCm[x[["HL"]]$Valid_Aphia %in% aphia[i]]
+    len <- stats::median(len[is.finite(len) & len > 0])
+    if (!is.na(a_ref) && !is.na(b_ref) && is.finite(len)) {
+      ratio <- (a * len^b) / (a_ref * len^b_ref)
+      if (ratio > max_ratio || ratio < 1 / max_ratio) {
+        msgs <- c(msgs, sprintf(
+          paste0("Aphia %s: lw_pars give %s times the weight of species_info ",
+                 "at %s cm (a = %s, b = %s on the g and cm scale)."),
+          aphia[i], signif(ratio, 2), signif(len, 3), signif(a, 3),
+          signif(b, 3)))
+      }
+    } else if (a < lower || a > upper) {
+      msgs <- c(msgs, sprintf(
+        "Aphia %s: a = %s is outside %s - %s on the g and cm scale.",
+        aphia[i], signif(a, 3), lower, upper))
+    }
+  }
+  if (length(msgs) > 0) {
+    warning("Implausible length-weight parameters; check the units of ",
+            "lw_pars and 'lw_unit':\n- ", paste(msgs, collapse = "\n- "),
+            call. = FALSE)
+  }
+  invisible(length(msgs) == 0)
+}
+
+## Weight units and their size in g
+.weight_units <- c(g = 1, kg = 1000)
+
+## Columns of HH holding weights in attr(x, "weight_unit")
+.weight_cols <- c("Wgt", "HaulWgt", "HaulWgtPerMin")
+
+## Factor converting weights from unit 'from' to unit 'to'
+.weight_factor <- function(from, to) {
+  bad <- setdiff(c(from, to), names(.weight_units))
+  if (length(bad) > 0) {
+    stop("Unknown weight unit: ", paste0("'", bad, "'", collapse = ", "),
+         ". Use one of ", paste0("'", names(.weight_units), "'", collapse = ", "),
+         ".", call. = FALSE)
+  }
+  unname(.weight_units[from] / .weight_units[to])
+}
+
+## Convert the weight columns of HH to unit 'to' and set attr "weight_unit".
+## Objects without weight columns are returned unchanged. Weight columns
+## without the attribute come from earlier versions, which used g.
+.convert_weight_unit <- function(x, to, verbose = TRUE) {
+  cols <- intersect(.weight_cols, names(x[["HH"]]))
+  if (length(cols) == 0L) return(x)
+  from <- attr(x, "weight_unit")
+  if (is.null(from)) {
+    if (isTRUE(verbose)) {
+      message("No attribute 'weight_unit': assuming that ",
+              paste0("'", cols, "'", collapse = ", "),
+               " in HH are in g (the unit of earlier versions).")
+    }
+    from <- "g"
+  }
+  f <- .weight_factor(from, to)
+  if (f != 1) {
+    for (col in cols) x[["HH"]][[col]] <- x[["HH"]][[col]] * f
+  }
+  attr(x, "weight_unit") <- to
+  x
 }
 
 

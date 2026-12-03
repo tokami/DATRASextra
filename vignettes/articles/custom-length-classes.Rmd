@@ -164,8 +164,8 @@ length with:
 dab <- add_weight_at_length(dab)
 ```
 
-This adds a matrix `HH$Wgt`, containing the estimated weight in each length
-class for each haul.
+This adds a matrix `HH$Wgt`, containing the estimated weight (in kg) in each
+length class for each haul.
 
 The function uses the midpoints of the existing length bins in `HH$N` (stored in
 `attr(dab, "cm.breaks")`) and converts these lengths to weights using the fitted

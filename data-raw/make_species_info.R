@@ -48,6 +48,8 @@ mati_agg <- aggregate(list(Lm = mati$Lm),
                       by = list(Species = mati$Species),
                       FUN = median, na.rm = TRUE)
 lwi <- as.data.frame(poplw(tab$ScientificName_WoRMS))
+## FishBase length-weight parameters are standardised to weight in g and
+## length in cm (W = a * L^b); add_weight_at_length() relies on this.
 lwi_agg <- aggregate(list(a = lwi$a,
                           b = lwi$b),
                      by = list(Species = lwi$Species),
@@ -346,6 +348,10 @@ any(is.na(indi))
 
 tab$aFG <- dati$a[indi]
 tab$bFG <- dati$b[indi]
+
+## a is for weight in g and length in cm: catch values on another scale
+stopifnot(all(tab$a > 1e-6 & tab$a < 1, na.rm = TRUE),
+          all(tab$aFG > 1e-6 & tab$aFG < 1, na.rm = TRUE))
 
 
 ## save

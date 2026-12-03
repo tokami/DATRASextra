@@ -1,6 +1,14 @@
 # DATRASextra (development version)
 
+## Breaking changes
+
+* `add_weight_at_length()` and `add_total_weight_by_haul()` now return the weights (`Wgt`, `HaulWgt`, `HaulWgtPerMin`) in kg instead of g, so that `HaulWgt / SweptArea` is the biomass in kg/km^2 (#51). The new argument `weight_unit = "g"` restores the old behaviour. The unit is stored in `attr(x, "weight_unit")`, kept by `c()`, printed with the object and used in the axis label of `plot_length_distribution()`. Changing the unit converts all weight columns in `HH` (`Wgt`, `HaulWgt`, `HaulWgtPerMin`), and `c()` converts the inputs to the unit of the first. Weight columns without the attribute, as in objects saved with earlier versions, are taken to be in g, with a message.
+
+* `add_total_weight_by_haul()` warns when it reuses an existing `Wgt` and arguments for the length-weight relationship (`lw_pars`, `lw_source`, ...) are given, since they have no effect.
+
 ## New features
+
+* `add_weight_at_length()` and `add_total_weight_by_haul()` gain `lw_unit` for the units of custom `lw_pars`: `"g_cm"` (weight in g, length in cm; assumed by default, with a message), `"kg_cm"` or `"g_mm"`. Since a mix-up of these units changes the weights about 1000-fold, a warning is given when custom parameters give more than 10 times or less than a tenth of the weight from `species_info` at the median length of the species (for species without parameters in `species_info`: `a` outside 1e-4 to 1 on the g and cm scale). The documentation and the article on biomass per unit effort now state the units: lengths in cm, DATRAS weights and the parameters from `CA` and `species_info` for weight in g and length in cm, swept area in km^2 (#51).
 
 * New `get_statrec()` returns the ICES statistical rectangle of positions, and `get_statrec_coords()` the midpoint or corner of rectangles, following the ICES definition (rows `01`-`99` from 36 N, columns `A0`-`A3` and `B0`-`M8`, no letter `I`). `get_statrec()` reproduces all 6,758 rectangles of the ICES rectangle shapefile. `plot_datras_overview(spatial_basis = "statrec")` now uses `get_statrec_coords()` instead of `DATRAS::icesSquare2coord()`.
 
