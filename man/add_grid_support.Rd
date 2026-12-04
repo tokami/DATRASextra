@@ -46,7 +46,9 @@ value, and named with the value as suffix (e.g. \code{coverage_1},
 \item{depth}{Optional numeric vector of haul depths, the same length as
 \code{x}. When given, the column \code{in_depth_range} is added, whether the depth
 of the node (column \code{depth_col}) lies within the depth range of the
-hauls, and \code{supported} also requires it.}
+hauls, and \code{supported} also requires it. If none of the hauls (of a
+group of \code{by}) has a depth, the range is unknown and \code{in_depth_range} is
+\code{FALSE} for all nodes, with a warning.}
 
 \item{depth_probs}{Probabilities of \code{\link[stats:quantile]{stats::quantile()}} for the depth
 range. Default \code{c(0, 1)}: from the shallowest to the deepest haul.}

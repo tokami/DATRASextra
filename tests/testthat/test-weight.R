@@ -270,3 +270,46 @@ testthat::test_that("length-weight arguments are not silently ignored", {
   )
   testthat::expect_no_warning(add_total_weight_by_haul(x))
 })
+
+
+testthat::test_that("indexing with repeated hauls keeps the attributes", {
+  out <- add_total_weight_by_haul(dab_n)
+  n <- nrow(out[["HH"]])
+  xb <- suppressWarnings(out[c(1, 1, 2:n)])
+  testthat::expect_s3_class(xb, "datras_raw")
+  testthat::expect_equal(names(xb), names(out))
+  testthat::expect_identical(attr(xb, "weight_unit"), "kg")
+  testthat::expect_identical(attr(xb, "cm.breaks"), attr(out, "cm.breaks"))
+  testthat::expect_equal(nrow(xb[["HH"]]), n + 1)
+  ## weights are not divided by 1000 again
+  yb <- add_total_weight_by_haul(xb)
+  testthat::expect_equal(sum(yb[["HH"]]$HaulWgt),
+                         sum(out[["HH"]]$HaulWgt) + out[["HH"]]$HaulWgt[1])
+  ## character i still returns HH columns
+  testthat::expect_s3_class(out["Year"], "data.frame")
+})
+
+testthat::test_that("the weight axis label falls back to g", {
+  x <- add_weight_at_length(dab_n)
+  testthat::expect_equal(.weight_unit_label(x), " (kg)")
+  attr(x, "weight_unit") <- NULL
+  testthat::expect_equal(.weight_unit_label(x), " (g)")
+})
+
+testthat::test_that("reference tables are found without attaching the package", {
+  skip_on_cran()
+  ## runs the installed package in a new R session
+  testthat::skip_if_not(nzchar(system.file(package = "DATRASextra")),
+                        "DATRASextra is not installed")
+  code <- paste(
+    "x <- DATRASextra::add_numbers_at_length(DATRASextra::dab)",
+    "x <- DATRASextra::add_weight_at_length(x, lw_unit = 'g_cm',",
+    "  lw_pars = c(a = 0.008, b = 3.1))",
+    "s <- DATRASextra::list_surveys()",
+    "cat(is.matrix(x$HH$Wgt), is.data.frame(s) || is.character(s))",
+    sep = "\n")
+  out <- suppressWarnings(system2(file.path(R.home("bin"), "Rscript"),
+                                  c("-e", shQuote(code)), stdout = TRUE,
+                                  stderr = FALSE))
+  testthat::expect_equal(utils::tail(out, 1), "TRUE TRUE")
+})

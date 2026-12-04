@@ -141,6 +141,15 @@ test_that("add_grid_support by group, with depth range and minimum coverage", {
   expect_equal(which(out3$supported_1) - 1, c(2, 3, 5, 6))
   expect_equal(which(out3$supported_3) - 1, 8)
 
+  ## a quarter without haul depths: FALSE with a warning, not NA
+  dq <- ifelse(q == 3, NA, hx * 10)
+  expect_warning(out5 <- add_grid_support(grid, hx, hy, yr, max_dist = 1,
+                                          by = q, depth = dq),
+                 "No haul depths \\(by = 3\\)")
+  expect_false(anyNA(out5$supported_3))
+  expect_false(any(out5$supported_3))
+  expect_equal(out5$supported_1, out3$supported_1)
+
   ## NA in by: hauls not used
   out4 <- add_grid_support(grid, hx, hy, yr, max_dist = 1, by = ifelse(q == 3, NA, q))
   expect_false(any(grepl("_3$", names(out4))))
@@ -279,6 +288,14 @@ test_that("add_grid_occupancy counts the years with positive hauls nearby", {
   g3 <- add_grid_occupancy(grid, x, y, yr, max_dist = 1, depth = x * 10)
   expect_equal(sort(unique(g3$X[g3$occupied])), c(2, 3, 7, 8))
   expect_equal(g3$in_depth_range, g3$Depth >= 20 & g3$Depth <= 80)
+
+  ## no haul depths: FALSE with a warning, not NA
+  expect_warning(g5 <- add_grid_occupancy(grid, x, y, yr, max_dist = 1,
+                                          depth = rep(NA_real_, 4)),
+                 "No haul depths")
+  expect_false(anyNA(g5$occupied))
+  expect_false(any(g5$occupied))
+  expect_equal(nrow(g5[g5$occupied, ]), 0)
 
   ## without time: all hauls count as one year
   g4 <- add_grid_occupancy(grid, x, y, max_dist = 1)

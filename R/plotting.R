@@ -654,6 +654,14 @@ plot_datras_overview <- function(x = NULL,
 
 
 
+## " (kg)" for axis labels of weights. Without the attribute, the weights are
+## from earlier versions, in g (as assumed by .convert_weight_unit()).
+.weight_unit_label <- function(x) {
+  u <- attr(x, "weight_unit")
+  if (is.null(u)) u <- "g"
+  paste0(" (", u, ")")
+}
+
 ##' Plot catch distribution by length class
 ##'
 ##' Aggregates numbers-at-length (`N`) and/or weight-at-length (`Wgt`) across
@@ -758,8 +766,7 @@ plot_length_distribution <- function(x,
 
   agg_fun  <- if (identical(agg, "sum")) colSums else colMeans
   ylab_N   <- if (identical(agg, "sum")) "Total numbers"      else "Mean numbers per haul"
-  w_unit <- attr(x, "weight_unit")
-  w_unit <- if (is.null(w_unit)) "" else paste0(" (", w_unit, ")")
+  w_unit <- .weight_unit_label(x)
   ylab_Wgt <- paste0(if (identical(agg, "sum")) "Total weight" else "Mean weight per haul",
                      w_unit)
 
@@ -1367,7 +1374,7 @@ plot_grid <- function(grid,
     nms[miss] <- paste0("AphiaID ", aphias[miss])
     return(setNames(nms, as.character(aphias)))
   }
-  si <- tryCatch(get("species_info", envir = asNamespace("DATRASextra")), error = function(e) NULL)
+  si <- tryCatch(.ref_data("species_info"), error = function(e) NULL)
   if (!is.null(si) && all(c("WoRMS_AphiaID", "Species") %in% names(si))) {
     nms  <- si$Species[match(aphias, si$WoRMS_AphiaID)]
     miss <- is.na(nms)
@@ -1400,7 +1407,7 @@ plot_grid <- function(grid,
 .species_group_wgt <- function(hl, aphias, grp_idx, n_grp) {
   mat <- matrix(0.0, nrow = length(aphias), ncol = n_grp,
                 dimnames = list(as.character(aphias), NULL))
-  si <- tryCatch(get("species_info", envir = asNamespace("DATRASextra")), error = function(e) NULL)
+  si <- tryCatch(.ref_data("species_info"), error = function(e) NULL)
   if (is.null(si) || !all(c("WoRMS_AphiaID", "a", "b") %in% names(si))) {
     warning("species_info not available; weight contributions cannot be computed.", call. = FALSE)
     return(mat)
@@ -1507,7 +1514,7 @@ plot_grid <- function(grid,
 .as_hh_data <- function(x = NULL) {
   if (is.null(x)) {
 
-    hh <- get("survey_info_full_raw", envir = asNamespace("DATRASextra"))
+    hh <- .ref_data("survey_info_full_raw")
 
     if (is.null(hh)) {
       stop("Could not load `survey_info_full_raw` from DATRASextra.", call. = FALSE)

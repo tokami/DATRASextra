@@ -188,13 +188,21 @@ reference_tables <- function(check = TRUE) {
 }
 
 
-## Resolve the live objects. Exported data sets are lazy-loaded from the
-## package namespace; internal tables live in sysdata.rda.
+## Resolve the live objects of the package: internal tables from sysdata.rda
+## in the namespace, exported data sets from the lazy data. Not looked up
+## along the search path, so that a modified copy in the global environment
+## is not hashed instead (and the lazy data is found when the package is not
+## attached).
 .reference_objects <- function() {
   meta <- .reference_meta()
+  ns <- asNamespace("DATRASextra")
   out <- lapply(names(meta), function(nm) {
-    tryCatch(get(nm, envir = asNamespace("DATRASextra")),
-             error = function(e) NULL)
+    obj <- get0(nm, envir = ns, inherits = FALSE)
+    if (is.null(obj)) {
+      obj <- tryCatch(getExportedValue("DATRASextra", nm),
+                      error = function(e) NULL)
+    }
+    obj
   })
   names(out) <- names(meta)
   out[!vapply(out, is.null, logical(1))]

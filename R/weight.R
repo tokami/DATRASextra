@@ -152,7 +152,8 @@ check_weights <- function (x,
   aEmp <- bEmp <- NA
   aphia <- unique(x[["HL"]]$Valid_Aphia)
   if (!is.na(aphia) && length(aphia) == 1) {
-    if (exists("species_info")) {
+    species_info <- .ref_data("species_info")
+    if (!is.null(species_info)) {
       ind <- which(species_info$WoRMS_AphiaID == aphia)
       if (!is.na(ind) && length(ind) == 1) {
         aEmp <- species_info$a[ind]
@@ -706,6 +707,7 @@ add_total_weight_by_haul <- function(x,
 ## check the range of a.
 .check_lw_pars <- function(x, pars, aphia, max_ratio = 10,
                            lower = 1e-4, upper = 1) {
+  species_info <- .ref_data("species_info")
   msgs <- character()
   for (i in seq_len(nrow(pars))) {
     a <- pars$a[i]
@@ -790,6 +792,7 @@ add_total_weight_by_haul <- function(x,
 
   xsub <- subset(x, Valid_Aphia == aphia)
 
+  species_info <- .ref_data("species_info")
   ind <- match(aphia, species_info$WoRMS_AphiaID)
 
   if(length(ind) > 1) {
