@@ -38,6 +38,8 @@
 
 ## Bug fixes
 
+* The `BySpecRecCode` labels printed by `clean_datras(verbose = TRUE, explain_codes = TRUE)` now match the ICES vocabulary `TS_BySpecRecCode`. Codes 2, 3, 5 and 6 had wrong labels (e.g. code 6, used by DYFS, is an open-ended fish species list, not a selected subset), and code 7, which is not in the vocabulary, was removed.
+
 * The bundled reference tables (`species_info`, `survey_info`, `survey_info_full_raw`) were looked up from the package code by name, which finds the lazy-loaded data only when the package is attached. Without `library(DATRASextra)`, e.g. `DATRASextra::list_surveys()`, `add_species_info()`, the lookup of length-weight parameters and the new check of custom `lw_pars` failed with "object not found". A modified copy of a table in the global environment is still used first.
 
 * Indexing a `datras_raw` object with repeated hauls (e.g. `x[c(1, 1, 2:n)]` for bootstrap resampling) dropped the class, the names of the tables and all attributes, including `cm.breaks` and `weight_unit`. They are now kept.
