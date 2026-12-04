@@ -62,3 +62,33 @@ test_that("as_index_table turns a stratified index into a table", {
   expect_error(as_index_table(si, quarter = 5), "1 to 4")
   expect_error(as_index_table(si, time_of_year = 1), "\\[0, 1\\)")
 })
+
+
+test_that("as_index_table keeps the other by columns of a stratified index", {
+
+  si <- data.frame(Year = c(2001, 2001, 2002, 2002), Quarter = c(1, 3, 1, 3),
+                   group = "HaulN", cpue_method = "count", n_hauls = 10,
+                   n_strata = 5, index = 1:4, se = 0.1, cv = 0.2,
+                   ci_lower = 0.5, ci_upper = 5)
+  tab <- as_index_table(si)
+  expect_equal(names(tab), c("year", "group", "Quarter", "index", "lo", "up",
+                             "sd_log", "time"))
+  expect_equal(tab$Quarter, c(1, 3, 1, 3))
+  ## time from the quarter of each row
+  expect_equal(tab$time, c(2001.125, 2001.625, 2002.125, 2002.625))
+
+  ## one time for all rows of several quarters: warning
+  expect_warning(tab2 <- as_index_table(si, quarter = 1), "several quarters")
+  expect_equal(tab2$time, c(2001.125, 2001.125, 2002.125, 2002.125))
+
+  ## single quarter: an explicit quarter gives no warning
+  expect_no_warning(as_index_table(si[si$Quarter == 1, ], quarter = 1))
+
+  ## from calc_stratified_index() on dab
+  x <- suppressWarnings(add_total_numbers_by_haul(add_numbers_at_length(dab)))
+  s2 <- suppressWarnings(calc_stratified_index(x, cpue_method = "count",
+                                               by = c("Year", "Quarter")))
+  t2 <- as_index_table(s2)
+  expect_false(anyDuplicated(t2[c("year", "group", "Quarter")]) > 0)
+  expect_equal(nrow(t2), nrow(s2))
+})

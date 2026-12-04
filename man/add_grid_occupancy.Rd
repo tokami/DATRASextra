@@ -38,7 +38,9 @@ positive haul occupies a node.}
 
 \item{depth}{Optional numeric vector of the depths of the positive hauls,
 the same length as \code{x}. When given, \code{occupied} also requires the depth
-of the node (column \code{depth_col}) to lie within the range of \code{depth}.}
+of the node (column \code{depth_col}) to lie within the range of \code{depth}. If
+all of \code{depth} are \code{NA}, the range is unknown and \code{in_depth_range} and
+\code{occupied} are \code{FALSE} for all nodes, with a warning.}
 
 \item{depth_probs}{Probabilities of \code{\link[stats:quantile]{stats::quantile()}} for the depth
 range. Default \code{c(0, 1)}: from the shallowest to the deepest positive

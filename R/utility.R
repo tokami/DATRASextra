@@ -25,10 +25,20 @@ utils::globalVariables(c(
 ##'
 ##' @export
 list_surveys <- function() {
+  .ref_data("survey_info")
+}
 
-    survey_info <- get("survey_info", envir = asNamespace("DATRASextra"))
 
-    return(survey_info)
+## A bundled reference table (species_info, survey_info, ...). Code in the
+## namespace does not see the package's lazy data unless the package is
+## attached, so DATRASextra::f() would fail with "object not found". The table
+## is first looked up as before from the calling function (namespace, global
+## environment, search path), so that a modified copy of the user is used, and
+## otherwise taken from the package.
+.ref_data <- function(name) {
+  x <- get0(name, envir = parent.frame())
+  if (is.null(x)) x <- getExportedValue("DATRASextra", name)
+  x
 }
 
 
@@ -110,9 +120,7 @@ add_species_info <- function(x, vars = NULL, verbose = TRUE) {
 
   .check_class_datras(x)
 
-  if (!exists("species_info", inherits = TRUE)) {
-    stop("'species_info' was not found. Did you load DATRASextra? (library(DATRASextra) or try to run data('species_info').")
-  }
+  species_info <- .ref_data("species_info")
 
   if (!is.data.frame(species_info)) {
     stop("'species_info' must be a data.frame.")
@@ -517,7 +525,9 @@ make_survey_grid <- function(x, y, resolution, max_dist = NULL, time = NULL,
 ##' @param depth Optional numeric vector of haul depths, the same length as
 ##'   `x`. When given, the column `in_depth_range` is added, whether the depth
 ##'   of the node (column `depth_col`) lies within the depth range of the
-##'   hauls, and `supported` also requires it.
+##'   hauls, and `supported` also requires it. If none of the hauls (of a
+##'   group of `by`) has a depth, the range is unknown and `in_depth_range` is
+##'   `FALSE` for all nodes, with a warning.
 ##' @param depth_probs Probabilities of [stats::quantile()] for the depth
 ##'   range. Default `c(0, 1)`: from the shallowest to the deepest haul.
 ##' @param depth_col Name of the depth column of `grid`. Default `"Depth"`.
@@ -612,7 +622,7 @@ add_grid_support <- function(grid, x, y, time, max_dist, fill_gaps = NULL,
   }
 
   ## the columns for the hauls 'use'
-  support <- function(use) {
+  support <- function(use, label = NULL) {
     years <- if (has_year) sort(unique(gy)) else sort(unique(time[use & !is.na(time)]))
     by_year <- vapply(years, function(yr) covered(use & !is.na(time) & time == yr),
                       logical(nrow(nodes)))
@@ -633,9 +643,8 @@ add_grid_support <- function(grid, x, y, time, max_dist, fill_gaps = NULL,
 
     out <- list()
     if (!is.null(depth)) {
-      r <- stats::quantile(depth[use], depth_probs, na.rm = TRUE, names = FALSE)
-      gd <- grid[[depth_col]]
-      out$in_depth_range <- !is.na(gd) & gd >= r[1] & gd <= r[2]
+      out$in_depth_range <- .in_depth_range(grid[[depth_col]], depth[use],
+                                            depth_probs, label)
       supported <- supported & out$in_depth_range
     }
     out$supported <- supported
@@ -648,7 +657,7 @@ add_grid_support <- function(grid, x, y, time, max_dist, fill_gaps = NULL,
   } else {
     res <- list()
     for (v in sort(unique(by[!is.na(by)]))) {
-      r <- support(!is.na(by) & by == v)
+      r <- support(!is.na(by) & by == v, label = paste0("by = ", v))
       names(r) <- paste0(names(r), "_", v)
       res <- c(res, r)
     }
@@ -656,6 +665,21 @@ add_grid_support <- function(grid, x, y, time, max_dist, fill_gaps = NULL,
   grid <- grid[, setdiff(names(grid), names(res)), drop = FALSE]
   grid[names(res)] <- res
   grid
+}
+
+
+## Whether the node depths gd lie within the quantiles depth_probs of the haul
+## depths. Without any haul depth the range is unknown: FALSE everywhere, with
+## a warning, rather than NA (grid[grid$supported, ] would give rows of NA).
+.in_depth_range <- function(gd, depth, depth_probs, label = NULL) {
+  if (all(is.na(depth))) {
+    warning("No haul depths", if (!is.null(label)) paste0(" (", label, ")"),
+            ": the depth range is unknown, so 'in_depth_range' is FALSE for ",
+            "all nodes.", call. = FALSE)
+    return(rep(FALSE, length(gd)))
+  }
+  r <- stats::quantile(depth, depth_probs, na.rm = TRUE, names = FALSE)
+  !is.na(gd) & gd >= r[1] & gd <= r[2]
 }
 
 
@@ -683,7 +707,9 @@ add_grid_support <- function(grid, x, y, time, max_dist, fill_gaps = NULL,
 ##'   `max_dist` for a node to be `occupied`. Default 1.
 ##' @param depth Optional numeric vector of the depths of the positive hauls,
 ##'   the same length as `x`. When given, `occupied` also requires the depth
-##'   of the node (column `depth_col`) to lie within the range of `depth`.
+##'   of the node (column `depth_col`) to lie within the range of `depth`. If
+##'   all of `depth` are `NA`, the range is unknown and `in_depth_range` and
+##'   `occupied` are `FALSE` for all nodes, with a warning.
 ##' @param depth_probs Probabilities of [stats::quantile()] for the depth
 ##'   range. Default `c(0, 1)`: from the shallowest to the deepest positive
 ##'   haul.
@@ -765,9 +791,8 @@ add_grid_occupancy <- function(grid, x, y, time = NULL, max_dist,
   grid$occupied <- grid$occupied_years >= min_years
 
   if (!is.null(depth)) {
-    r <- stats::quantile(depth, depth_probs, na.rm = TRUE, names = FALSE)
-    gd <- grid[[depth_col]]
-    grid$in_depth_range <- !is.na(gd) & gd >= r[1] & gd <= r[2]
+    grid$in_depth_range <- .in_depth_range(grid[[depth_col]], depth,
+                                           depth_probs)
     grid$occupied <- grid$occupied & grid$in_depth_range
   }
 
@@ -1410,6 +1435,26 @@ c.datras_raw <- function(...) {
   ans
 }
 
+
+## DATRAS's [.DATRASraw rebuilds the object when hauls are repeated (e.g.
+## x[c(1, 1, 2:n)] for bootstrap resampling) and keeps neither the names of
+## the tables, the classes nor any attribute, so that "cm.breaks",
+## "weight_unit" (weights in kg would then be taken to be in g) and
+## "extraction" were lost. Restore them.
+##' @export
+"[.datras_raw" <- function(x, i) {
+  ans <- NextMethod()
+  ## length() of these objects is the number of hauls; compare the tables
+  if (!is.list(ans) || is.data.frame(ans) ||
+      length(unclass(ans)) != length(unclass(x))) {
+    return(ans)
+  }
+  if (is.null(names(ans))) names(ans) <- names(x)
+  for (a in setdiff(names(attributes(x)), c("names", "class"))) {
+    if (is.null(attr(ans, a))) attr(ans, a) <- attr(x, a)
+  }
+  .add_class_datras(ans)
+}
 
 ##' @export
 "$.datras_raw" <- function(x, name) {

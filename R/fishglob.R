@@ -503,7 +503,7 @@ add_total_weight_by_haul_fishglob <- function(x) {
   if (length(missing_cols) > 0) stop("missing required HL columns: ", paste(missing_cols, collapse=", "))
 
   ## load species info
-  data(species_info, envir = environment())
+  species_info <- .ref_data("species_info")
 
   ## merge with species info to get a and b parameters
   hl2 <- merge(

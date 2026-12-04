@@ -609,7 +609,9 @@ as_surveyindex <- function(x, var = "HaulN", length_class = NULL,
 #' @param index A `surveyIdx` object, or a data frame from
 #'   [calc_stratified_index()].
 #' @param quarter Optional quarter of the survey. The time is then the middle
-#'   of the quarter, e.g. 2020.125 for quarter 1 of 2020.
+#'   of the quarter, e.g. 2020.125 for quarter 1 of 2020. If `NULL` and the
+#'   index has a column `Quarter` (from `by = c("Year", "Quarter")`), the time
+#'   is the middle of the quarter of each row.
 #' @param time_of_year Optional time of the survey as a fraction of the year,
 #'   e.g. 0.125. Overrides `quarter`.
 #'
@@ -624,8 +626,9 @@ as_surveyindex <- function(x, var = "HaulN", length_class = NULL,
 #'
 #' @return A data frame with the columns `year`, `group` (the age group or
 #'   length class of a `surveyIdx` object, the group of a stratified index),
-#'   `index`, `lo`, `up`, `sd_log` and, when `quarter` or `time_of_year` is
-#'   given, `time`.
+#'   the other `by` columns of a stratified index (e.g. `Quarter`), `index`,
+#'   `lo`, `up`, `sd_log` and, when `quarter` or `time_of_year` is given or
+#'   the index has a column `Quarter`, `time`.
 #'
 #' @seealso [as_surveyindex()], [calc_stratified_index()]
 #'
@@ -633,6 +636,10 @@ as_surveyindex <- function(x, var = "HaulN", length_class = NULL,
 #' x <- add_swept_area(add_total_numbers_by_haul(dab))
 #' si <- calc_stratified_index(x)
 #' as_index_table(si, quarter = 1)
+#'
+#' ## One series per quarter, with the time from the column Quarter
+#' si <- calc_stratified_index(x, by = c("Year", "Quarter"))
+#' as_index_table(si)
 #'
 #' @export
 as_index_table <- function(index, quarter = NULL, time_of_year = NULL) {
@@ -658,11 +665,35 @@ as_index_table <- function(index, quarter = NULL, time_of_year = NULL) {
                       index = index$index, lo = index$ci_lower,
                       up = index$ci_upper,
                       sd_log = sqrt(log(1 + index$cv^2)))
+    ## Other `by` columns of calc_stratified_index() (e.g. Quarter, Survey):
+    ## without them, the rows of a year could not be told apart
+    res_cols <- c("Year", "year", "group", "cpue_method", "n_hauls",
+                  "n_strata", "index", "se", "cv", "ci_lower", "ci_upper")
+    by_cols <- setdiff(names(index), res_cols)
+    if (length(by_cols) > 0) {
+      out <- data.frame(out[c("year", "group")], index[by_cols],
+                        out[c("index", "lo", "up", "sd_log")],
+                        check.names = FALSE)
+    }
   } else {
     stop("index must be a 'surveyIdx' object or a data frame from ",
          "calc_stratified_index().")
   }
 
+  qcol <- if ("Quarter" %in% names(out)) {
+    as.numeric(as.character(out$Quarter))
+  } else NULL
+  if (!is.null(qcol) && length(unique(qcol)) > 1 &&
+      (!is.null(quarter) || !is.null(time_of_year))) {
+    warning("The index has several quarters, but all rows get the same time ",
+            "from 'quarter' or 'time_of_year'. Leave both NULL to take the ",
+            "time from the column 'Quarter'.", call. = FALSE)
+  }
+
+  if (is.null(time_of_year) && is.null(quarter) && !is.null(qcol)) {
+    if (!all(qcol %in% 1:4)) stop("The column 'Quarter' must hold 1 to 4.")
+    out$time <- out$year + (qcol - 1) / 4 + 0.125
+  }
   if (is.null(time_of_year) && !is.null(quarter)) {
     q <- as.numeric(as.character(quarter))
     if (length(q) != 1 || !q %in% 1:4) stop("quarter must be one of 1 to 4.")

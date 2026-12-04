@@ -11,7 +11,9 @@ as_index_table(index, quarter = NULL, time_of_year = NULL)
 \code{\link[=calc_stratified_index]{calc_stratified_index()}}.}
 
 \item{quarter}{Optional quarter of the survey. The time is then the middle
-of the quarter, e.g. 2020.125 for quarter 1 of 2020.}
+of the quarter, e.g. 2020.125 for quarter 1 of 2020. If \code{NULL} and the
+index has a column \code{Quarter} (from \code{by = c("Year", "Quarter")}), the time
+is the middle of the quarter of each row.}
 
 \item{time_of_year}{Optional time of the survey as a fraction of the year,
 e.g. 0.125. Overrides \code{quarter}.}
@@ -19,8 +21,9 @@ e.g. 0.125. Overrides \code{quarter}.}
 \value{
 A data frame with the columns \code{year}, \code{group} (the age group or
 length class of a \code{surveyIdx} object, the group of a stratified index),
-\code{index}, \code{lo}, \code{up}, \code{sd_log} and, when \code{quarter} or \code{time_of_year} is
-given, \code{time}.
+the other \code{by} columns of a stratified index (e.g. \code{Quarter}), \code{index},
+\code{lo}, \code{up}, \code{sd_log} and, when \code{quarter} or \code{time_of_year} is given or
+the index has a column \code{Quarter}, \code{time}.
 }
 \description{
 Turns a model-based index from \code{surveyIndex::getSurveyIdx()} or a
@@ -42,6 +45,10 @@ In SPiCT, the index, time and \code{sd_log} of a survey go into \code{inp$obsI},
 x <- add_swept_area(add_total_numbers_by_haul(dab))
 si <- calc_stratified_index(x)
 as_index_table(si, quarter = 1)
+
+## One series per quarter, with the time from the column Quarter
+si <- calc_stratified_index(x, by = c("Year", "Quarter"))
+as_index_table(si)
 
 }
 \seealso{

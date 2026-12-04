@@ -118,7 +118,8 @@ check_lengths <- function(x,
   maxLEmp <- NA
   aphia <- unique(x[["HL"]]$Valid_Aphia)
   if(all(!is.na(aphia)) && length(aphia) == 1){
-    if (exists("species_info")) {
+    species_info <- .ref_data("species_info")
+    if (!is.null(species_info)) {
       ind <- which(species_info$WoRMS_AphiaID == aphia)
       if(!is.na(ind) && length(ind) == 1){
         maxLEmp <- species_info$maxL[ind]

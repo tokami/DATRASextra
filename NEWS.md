@@ -38,6 +38,14 @@
 
 ## Bug fixes
 
+* The bundled reference tables (`species_info`, `survey_info`, `survey_info_full_raw`) were looked up from the package code by name, which finds the lazy-loaded data only when the package is attached. Without `library(DATRASextra)`, e.g. `DATRASextra::list_surveys()`, `add_species_info()`, the lookup of length-weight parameters and the new check of custom `lw_pars` failed with "object not found". A modified copy of a table in the global environment is still used first.
+
+* Indexing a `datras_raw` object with repeated hauls (e.g. `x[c(1, 1, 2:n)]` for bootstrap resampling) dropped the class, the names of the tables and all attributes, including `cm.breaks` and `weight_unit`. They are now kept.
+
+* `as_index_table()` kept only `Year` of a stratified index made with several `by` columns, so that the rows of e.g. two quarters of a year could not be told apart. The other `by` columns are now kept, and with a column `Quarter` the time is taken from the quarter of each row (with a warning if `quarter` or `time_of_year` give one time for several quarters).
+
+* `add_grid_support()` and `add_grid_occupancy()` with `depth` gave `NA` instead of `FALSE` in `in_depth_range`, `supported` and `occupied` when none of the hauls (of a group of `by`) had a depth, so that `grid[grid$supported, ]` returned rows of `NA`. The range is then unknown, and the columns are `FALSE` with a warning.
+
 * `download_datras()` handles the changes of the DATRAS Download API at the end of 2026 (#53). HL now gives the species as `AphiaID` instead of `ValidAphiaID`, so `Valid_Aphia` was missing from HL and `clean_datras()` failed. `Survey` now holds the ICES survey code (e.g. `B3499`), with the survey name moved to `DATRASSurvey`, so `Survey` and `haul.id` held codes instead of names. The scientific name in HL comes as `Species` instead of `ScientificName_WoRMS`. Both the old and the new field names are read. The new `AphiaID` is the accepted AphiaID, like `ValidAphiaID` before. `read_datras()` warns about archives downloaded with earlier versions after the change; download these again with `download_datras(..., overwrite = TRUE)`.
 
 * The rectangle to area lookup of `add_ices_areas()` took the area at the centre of each rectangle, so that rectangles with their centre on land had no area (e.g. 45F7 in the Skagerrak and 41G0 in the Kattegat; 1,201 of 6,758 rectangles, against 587 now) and rectangles split between areas could get the smaller one (41G2 was 3.b.23, though 84 % of its sea is in 3.a.21). The lookup now takes the area with the largest share of the sea in the rectangle. It also covers rectangles missing from the ICES rectangle shapefile that hold sea, such as the Limfjord. `data-raw/make_ices_area_lookup.R` loaded the old `R/sysdata.rda` after building the new lookup, which overwrote it, so rebuilds did not take effect.
