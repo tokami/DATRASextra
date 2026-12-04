@@ -139,15 +139,15 @@ clean_datras <- function(x,
       `3` = "Roundfish standard species recorded",
       `4` = "Individual standard species recorded"
     )
+    ## ICES vocab TS_BySpecRecCode, verbatim: https://vocab.ices.dk/?ref=89
     bsrc_codes <- c(
-      `0` = "No bycatch species recorded",
-      `1` = "All bycatch species recorded",
-      `2` = "Pelagic bycatch species recorded",
-      `3` = "Roundfish bycatch species recorded",
-      `4` = "Flatfish bycatch species recorded",
-      `5` = "Pelagic and demersal bycatch species recorded",
-      `6` = "Selected bycatch species recorded (SP-NORTH)",
-      `7` = "Selected bycatch species recorded (SP-PORC)"
+      `0` = "No by-catch species recorded",
+      `1` = "Open ended by-catch list - all species, even species complexes",
+      `2` = "Closed by-catch list - All species recorded",
+      `3` = "Closed by-catch list - Gadoid species recorded",
+      `4` = "Closed by-catch list - Flatfish species recorded",
+      `5` = "Closed by-catch list - Various species recorded",
+      `6` = "Open ended fish species list and limited benthos list"
     )
 
     hv_tab <- table(hh$HaulVal)
