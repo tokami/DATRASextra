@@ -1,0 +1,2 @@
+﻿RecordHeader,Quarter,Country,Platform,Gear,SweepLength,GearExceptions,DoorType,StationName,HaulNumber,Year,SpeciesCodeType,SpeciesCode,SpeciesValidity,SpeciesSex,TotalNumber,SpeciesCategory,SubsampledNumber,SubsamplingFactor,SubsampleWeight,SpeciesCategoryWeight,LengthCode,LengthClass,NumberAtLength,DevelopmentStage,LengthType,Survey,AphiaID,Species,DATRASSurvey,DateofCalculation
+HL,1,GB,74E9,BT4S,-9,-9,-9,-9,311,2019,W,400596,1,-9,1.00,1,1,1.0000,-9,18,1,14,1.00,-9,-9,B2453,126444,Trisopterus esmarkii,BTS,20200525

@@ -102,6 +102,12 @@
 ##' level. `haul.id` is left as built by DATRAS, so a haul without a station
 ##' number keeps an identifier such as `"BTS:2022:1:GB:74E9:BT4P::5"`.
 ##'
+##' Archives downloaded with versions of [download_datras()] from before the
+##' changes of the DATRAS Download API at the end of 2026 may lack `Valid_Aphia`
+##' in `HL` and hold ICES survey codes (e.g. `"B3499"`) instead of survey names
+##' in `Survey` and `haul.id`. A warning is given for such archives; download
+##' them again with `download_datras(..., overwrite = TRUE)`.
+##'
 ##' @return A combined DATRAS survey object with classes `datras_raw` and
 ##'   `DATRASraw`, carrying an extraction record retrievable with
 ##'   [extraction()].
@@ -316,6 +322,7 @@ read_datras <- function(path,
   }
 
   surv0 <- .empty_to_na(.add_class_datras(surv0))
+  .warn_api_change_archive(surv0)
 
   ## Describe where the data came from. The survey, year, quarter and ICES
   ## calculation date come from the data themselves and are therefore always
@@ -481,4 +488,34 @@ write_datras <- function(x,
     args <- lapply(args, function(x) subset(x, !haul.id %in% ids))
   }
   return(args)
+}
+
+
+## Warn about archives written by download_datras() before it handled the
+## changes of the DATRAS Download API (#53): HL without Valid_Aphia, and ICES
+## survey codes (e.g. "B3499") instead of survey names in Survey. HL without
+## Valid_Aphia alone can also come from other sources, so the API is only
+## named when survey codes are present.
+.warn_api_change_archive <- function(x) {
+  hl <- x[["HL"]]
+  no_aphia <- !is.null(hl) && nrow(hl) > 0 && !"Valid_Aphia" %in% names(hl)
+  sv <- unique(as.character(x[["HH"]][["Survey"]]))
+  codes <- sv[grepl("^B[0-9]+$", sv)]
+  if (length(codes) > 0) {
+    warning("'Survey' holds ICES survey codes instead of survey names (",
+            paste(utils::head(codes, 5), collapse = ", "),
+            if (length(codes) > 5) ", ..." else "", ")",
+            if (no_aphia) " and HL has no 'Valid_Aphia' column" else "",
+            ". The archive was probably downloaded after the changes of the ",
+            "DATRAS Download API with an earlier version of download_datras(). ",
+            "Functions such as clean_datras() can fail or give wrong results. ",
+            "Download the data again with ",
+            "download_datras(..., overwrite = TRUE).", call. = FALSE)
+  } else if (no_aphia) {
+    warning("HL has no 'Valid_Aphia' column, which functions such as ",
+            "clean_datras() need. If the archive was made by ",
+            "download_datras(), download it again with ",
+            "download_datras(..., overwrite = TRUE).", call. = FALSE)
+  }
+  invisible(length(codes) == 0 && !no_aphia)
 }

@@ -76,6 +76,98 @@ test_that("Download API fields map to the exchange names written to disk", {
 })
 
 
+test_that("the fields of the Download API since its changes in 2026 are mapped", {
+
+  ## Rows of SNS 2020 as delivered at the end of 2026 (#53): AphiaID and
+  ## Species in HL, the ICES survey code in Survey and the name in
+  ## DATRASSurvey, EDMO and ReasonHaulDisruption in the HH rows
+  read_new <- function(recordtype) {
+    .read_download_api_csv(test_path("fixtures",
+                                     paste0("download_api_2026_", recordtype, ".csv")))
+  }
+  x <- list(HH = .datras_api_to_exchange(read_new("HH"), "HH"),
+            HL = .datras_api_to_exchange(read_new("HL"), "HL"),
+            CA = .datras_api_to_exchange(read_new("CA"), "CA"))
+  x <- .remove_extra_variables(.add_class_datras(x))
+
+  ## Same exchange columns as the archives of the web service
+  ref <- .remove_extra_variables(subset(mini, Survey == "EVHOE"))
+  for (r in c("HH", "HL", "CA")) {
+    expect_equal(names(x[[r]]), names(ref[[r]]), info = r)
+    expect_equal(unique(x[[r]]$Survey), "SNS", info = r)
+  }
+  expect_equal(x$HL$ValidAphiaID, x$HL$SpecCode)
+  expect_equal(unique(x$HL$ScientificName_WoRMS), "Merlangius merlangus")
+  expect_false(anyNA(x$CA$ValidAphiaID))
+  expect_equal(unique(x$HH$DateofCalculation), "20250313")
+
+  ## AphiaID is the accepted AphiaID: BTS 2019 reports Trisopterus esmarkii
+  ## as 400596, accepted 126444 (as ValidAphiaID of the web service)
+  syn <- .datras_api_to_exchange(read_new("HL_synonym"), "HL")
+  expect_equal(syn$SpecCode, "400596")
+  expect_equal(syn$Valid_Aphia, "126444")
+  expect_equal(syn$Survey, "BTS")
+})
+
+
+test_that("both versions of a field or a missing survey name do not clash", {
+
+  d <- data.frame(RecordHeader = "HL", Survey = c("B2453", "B2453"),
+                  SpeciesCode = "400596", AphiaID = "400596",
+                  ValidAphiaID = "126444", Species = "x",
+                  ScientificName_WoRMS = "Trisopterus esmarkii",
+                  DATRASSurvey = c("BTS", NA))
+  x <- .datras_api_to_exchange(d, "HL")
+  expect_equal(sum(names(x) == "Valid_Aphia"), 1)
+  expect_equal(sum(names(x) == "ScientificName_WoRMS"), 1)
+  expect_equal(x$Valid_Aphia, c("126444", "126444"))
+  expect_equal(x$ScientificName_WoRMS, rep("Trisopterus esmarkii", 2))
+  ## the code is kept where the survey name is missing
+  expect_equal(x$Survey, c("BTS", "B2453"))
+  expect_false("DATRASSurvey" %in% names(x))
+})
+
+
+test_that("EDMO in the HH header but not in the rows is dropped", {
+
+  f <- tempfile(fileext = ".csv")
+  on.exit(unlink(f), add = TRUE)
+  writeLines(c("RecordHeader,Survey,EDMO,ReasonHaulDisruption,DateofCalculation",
+               "HH,SNS,20250313"), f)
+  d <- .read_download_api_csv(f)
+  expect_equal(names(d), c("RecordHeader", "Survey", "DateofCalculation"))
+  expect_equal(d$DateofCalculation, "20250313")
+})
+
+
+test_that("read_datras warns about archives with the API changes of 2026", {
+
+  x <- subset(mini, Survey == "BTS" & Year == "2020")
+  expect_no_warning(.warn_api_change_archive(x))
+
+  ## HL without Valid_Aphia alone: no mention of the API
+  y <- x
+  y[["HL"]]$Valid_Aphia <- NULL
+  w <- testthat::capture_warnings(.warn_api_change_archive(y))
+  expect_length(w, 1)
+  expect_match(w, "HL has no 'Valid_Aphia'")
+  expect_no_match(w, "Download API")
+  expect_match(w, "overwrite = TRUE", fixed = TRUE)
+
+  y[["HH"]]$Survey <- "B2453"
+  w <- testthat::capture_warnings(.warn_api_change_archive(y))
+  expect_length(w, 1)
+  expect_match(w, "ICES survey codes .*B2453.*no 'Valid_Aphia'")
+  expect_match(w, "Download API")
+  expect_match(w, "overwrite = TRUE", fixed = TRUE)
+
+  ## no HL table (drop_hl = TRUE) is fine
+  y <- x
+  y["HL"] <- list(NULL)
+  expect_no_warning(.warn_api_change_archive(y))
+})
+
+
 test_that("read_datras returns empty fields as NA but keeps haul ids", {
 
   skip_on_cran()

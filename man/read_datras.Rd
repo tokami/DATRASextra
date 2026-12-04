@@ -132,6 +132,12 @@ Empty fields in the exchange files are returned as \code{NA}, like the \code{-9}
 code for missing values, rather than as an empty string or an empty factor
 level. \code{haul.id} is left as built by DATRAS, so a haul without a station
 number keeps an identifier such as \code{"BTS:2022:1:GB:74E9:BT4P::5"}.
+
+Archives downloaded with versions of \code{\link[=download_datras]{download_datras()}} from before the
+changes of the DATRAS Download API at the end of 2026 may lack \code{Valid_Aphia}
+in \code{HL} and hold ICES survey codes (e.g. \code{"B3499"}) instead of survey names
+in \code{Survey} and \code{haul.id}. A warning is given for such archives; download
+them again with \code{download_datras(..., overwrite = TRUE)}.
 }
 \examples{
 \dontrun{

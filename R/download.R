@@ -480,8 +480,8 @@ download_datras <- function(path = NULL,
 
 
 ## Read a Download API CSV file with every column as text. The header is read
-## separately because the HH header lists EDOM and ReasonHaulDisruption while
-## the data rows do not hold them; reading with the header as is would shift
+## separately because the HH header has listed EDOM (now EDMO) and
+## ReasonHaulDisruption while the data rows did not hold them; reading with the header as is would shift
 ## DateofCalculation into EDOM. Any other mismatch is an error rather than a
 ## silent shift of columns.
 .read_download_api_csv <- function(file) {
@@ -504,7 +504,7 @@ download_datras <- function(path = NULL,
   if (nrow(d) == 0) return(empty)
 
   if (ncol(d) != length(header)) {
-    absent <- intersect(c("EDOM", "ReasonHaulDisruption"), header)
+    absent <- intersect(c("EDOM", "EDMO", "ReasonHaulDisruption"), header)
     if (length(header) - ncol(d) != length(absent)) {
       stop("The DATRAS Download API file has ", length(header),
            " columns in its header but ", ncol(d), " in its rows: ", file)
@@ -526,9 +526,33 @@ download_datras <- function(path = NULL,
 ## icesDatras::getDatrasFieldList(), with three corrections: the
 ## list gives "-" as the old name of Survey, CA uses AphiaID rather than
 ## ValidAphiaID, and its count column already arrives as CANoAtLngt. Fields
-## without an exchange name (e.g. EDOM, ReasonHaulDisruption) are kept here and
+## without an exchange name (e.g. EDMO, ReasonHaulDisruption) are kept here and
 ## dropped later by .remove_extra_variables().
+##
+## Changes of the API by the end of 2026 (#53): HL gives AphiaID instead of
+## ValidAphiaID, Survey holds the ICES survey code (e.g. "B3499") and the
+## survey name (e.g. "SNS") moved to DATRASSurvey, and HL has the scientific
+## name in Species instead of ScientificName_WoRMS. Both versions of the fields
+## are mapped. (CA has had Species before; the exchange format has no
+## scientific name in CA, so it is dropped there.) The new AphiaID of HL is the
+## accepted AphiaID, as ValidAphiaID was: e.g. BTS 2019 records reported as
+## 400596 have AphiaID 126444 (Trisopterus esmarkii).
 .datras_api_to_exchange <- function(d, recordtype) {
+  if ("DATRASSurvey" %in% names(d)) {
+    ## Survey name, or the survey code where the name is missing
+    name <- d[["DATRASSurvey"]]
+    miss <- is.na(name) | !nzchar(trimws(name))
+    d[["Survey"]][!miss] <- name[!miss]
+    d[["DATRASSurvey"]] <- NULL
+  }
+
+  ## Where both versions of a field are present, keep the old one, so that
+  ## no two columns get the same exchange name
+  for (pair in list(c("ValidAphiaID", "AphiaID"),
+                    c("ScientificName_WoRMS", "Species"))) {
+    if (all(pair %in% names(d))) d[[pair[2]]] <- NULL
+  }
+
   common <- c(
     RecordHeader = "RecordType", Platform = "Ship", SweepLength = "SweepLngt",
     GearExceptions = "GearEx", StationName = "StNo", HaulNumber = "HaulNo"
@@ -560,7 +584,9 @@ download_datras <- function(path = NULL,
       SubsampleWeight = "SubWgt", SpeciesCategoryWeight = "CatCatchWgt",
       LengthCode = "LngtCode", LengthClass = "LngtClas",
       NumberAtLength = "HLNoAtLngt", DevelopmentStage = "DevStage",
-      LengthType = "LenMeasType", ValidAphiaID = "Valid_Aphia"),
+      LengthType = "LenMeasType",
+      AphiaID = "Valid_Aphia", ValidAphiaID = "Valid_Aphia",
+      Species = "ScientificName_WoRMS"),
     CA = c(common,
       SpeciesCodeType = "SpecCodeType", SpeciesCode = "SpecCode",
       LengthCode = "LngtCode", LengthClass = "LngtClas",
