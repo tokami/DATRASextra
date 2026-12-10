@@ -534,6 +534,15 @@ make_survey_grid <- function(x, y, resolution, max_dist = NULL, time = NULL,
 ##' @param min_coverage Optional number between 0 and 1. When given,
 ##'   `supported` also requires `coverage >= min_coverage`, e.g. to keep the
 ##'   nodes the survey covers regularly.
+##' @param depth_tol Optional positive number for the local depth support.
+##'   When given (requires `depth`), the columns `local_depth_hauls`, the
+##'   number of hauls within `max_dist` of a node whose depth lies within a
+##'   factor of `1 + depth_tol` of the depth of the node, and
+##'   `local_depth_ok`, whether this is at least `min_hauls`, are added, and
+##'   `supported` also requires `local_depth_ok`. E.g. `depth_tol = 0.35`:
+##'   hauls at 74-135 m support a node at 100 m.
+##' @param min_hauls Minimum number of hauls at a similar depth for
+##'   `local_depth_ok`. Default 1. Only used with `depth_tol`.
 ##'
 ##' @details
 ##' `coverage` is computed per node from the hauls of each year alone,
@@ -548,10 +557,23 @@ make_survey_grid <- function(x, y, resolution, max_dist = NULL, time = NULL,
 ##' added; call the function once more without `by` for the columns of all
 ##' hauls together.
 ##'
+##' The depth range (`depth`) is that of all hauls, so a node can lie within
+##' it although the hauls near it are all much deeper or shallower, e.g. a
+##' narrow coastal slope next to a deep trench that is fished only in the
+##' trench.  A model with a depth effect then predicts for this slope from
+##' hauls elsewhere at that depth, without hauls nearby that confirm it.
+##' `depth_tol` flags such nodes: a node is only supported when at least
+##' `min_hauls` hauls within `max_dist` were taken at a similar depth.  The
+##' depths are compared on the log scale, so the tolerance is relative, and
+##' the hauls of all years (of a group of `by`) count, without `window` and
+##' `fill_gaps`.  Hauls or nodes without depth do not count.
+##'
 ##' @return `grid` with the columns `in_depth_range` (logical; only when
-##'   `depth` is given), `supported` (logical; only when `grid` has a `year`
-##'   column, otherwise coverage by all hauls) and `coverage` (numeric between
-##'   0 and 1) added, with a suffix for each value of `by` when given.
+##'   `depth` is given), `local_depth_hauls` (integer) and `local_depth_ok`
+##'   (logical; both only when `depth_tol` is given), `supported` (logical;
+##'   only when `grid` has a `year` column, otherwise coverage by all hauls)
+##'   and `coverage` (numeric between 0 and 1) added, with a suffix for each
+##'   value of `by` when given.
 ##'
 ##' @seealso [make_survey_grid()], [add_grid_occupancy()]
 ##'
@@ -580,13 +602,21 @@ make_survey_grid <- function(x, y, resolution, max_dist = NULL, time = NULL,
 ##'                          by = hh$Quarter, depth = hh$Depth,
 ##'                          depth_probs = c(0.01, 0.99), min_coverage = 0.25)
 ##'   head(gq)
+##'
+##'   ## Also require at least 3 hauls within 0.3 degrees at a depth within
+##'   ## 35 % of the depth of the node
+##'   gl <- add_grid_support(nodes, hh$lon, hh$lat, years, max_dist = 0.3,
+##'                          by = hh$Quarter, depth = hh$Depth,
+##'                          depth_tol = 0.35, min_hauls = 3)
+##'   table(gl$local_depth_ok_1)
 ##' }
 ##'
 ##' @export
 add_grid_support <- function(grid, x, y, time, max_dist, fill_gaps = NULL,
                              window = 1, resolution = NULL, by = NULL,
                              depth = NULL, depth_probs = c(0, 1),
-                             depth_col = "Depth", min_coverage = NULL) {
+                             depth_col = "Depth", min_coverage = NULL,
+                             depth_tol = NULL, min_hauls = 1) {
   if (!all(c("X", "Y") %in% names(grid))) stop("grid must have columns X and Y.")
   if (length(y) != length(x) || length(time) != length(x)) {
     stop("x, y and time must have the same length.")
@@ -605,6 +635,17 @@ add_grid_support <- function(grid, x, y, time, max_dist, fill_gaps = NULL,
       (!is.numeric(min_coverage) || length(min_coverage) != 1 ||
        min_coverage < 0 || min_coverage > 1)) {
     stop("min_coverage must be a single number between 0 and 1.")
+  }
+  if (!is.null(depth_tol)) {
+    if (is.null(depth)) stop("depth_tol requires depth.")
+    if (!is.numeric(depth_tol) || length(depth_tol) != 1 || is.na(depth_tol) ||
+        depth_tol <= 0) {
+      stop("depth_tol must be a single positive number.")
+    }
+    if (!is.numeric(min_hauls) || length(min_hauls) != 1 || is.na(min_hauls) ||
+        min_hauls < 1) {
+      stop("min_hauls must be a single number of at least 1.")
+    }
   }
   time <- as.numeric(as.character(time))
 
@@ -647,6 +688,14 @@ add_grid_support <- function(grid, x, y, time, max_dist, fill_gaps = NULL,
                                             depth_probs, label)
       supported <- supported & out$in_depth_range
     }
+    if (!is.null(depth_tol)) {
+      n_local <- .local_depth_hauls(nodes$X, nodes$Y, grid[[depth_col]],
+                                    node_of, x[use], y[use], depth[use],
+                                    max_dist, depth_tol, resolution)
+      out$local_depth_hauls <- n_local
+      out$local_depth_ok <- n_local >= min_hauls
+      supported <- supported & out$local_depth_ok
+    }
     out$supported <- supported
     out$coverage <- coverage
     out
@@ -665,6 +714,44 @@ add_grid_support <- function(grid, x, y, time, max_dist, fill_gaps = NULL,
   grid <- grid[, setdiff(names(grid), names(res)), drop = FALSE]
   grid[names(res)] <- res
   grid
+}
+
+
+## Number of hauls within max_dist of each grid row whose depth lies within a
+## factor of 1 + depth_tol of the depth of the row (gd). The grid is regular,
+## so at most about (2 max_dist / resolution + 2)^2 nodes lie within max_dist
+## of a haul: the search goes from the hauls to the nodes (nx, ny), which
+## keeps the index matrix small. node_of maps the rows to the nodes; the
+## depths are compared per row, since a grid with a year column repeats the
+## nodes.
+.local_depth_hauls <- function(nx, ny, gd, node_of, hx, hy, hd, max_dist,
+                               depth_tol, resolution) {
+  if (!requireNamespace("RANN", quietly = TRUE))
+    stop("Package 'RANN' is required for depth_tol. Install with install.packages('RANN').")
+  n <- rep(0L, length(gd))
+  ok <- !is.na(hx) & !is.na(hy) & !is.na(hd) & hd > 0
+  if (!any(ok) || length(nx) == 0) return(n)
+  k <- min(length(nx), ceiling((2 * max_dist / resolution + 2)^2))
+  nn <- RANN::nn2(data = cbind(nx, ny), query = cbind(hx[ok], hy[ok]), k = k,
+                  searchtype = "radius", radius = max_dist)
+  ## pairs of haul and node within max_dist
+  idx <- nn$nn.idx
+  hit <- idx > 0
+  pair_node <- idx[hit]
+  pair_ld <- log(hd[ok])[row(idx)[hit]]
+  ## per row: the pairs of its node with a similar depth
+  rows <- which(!is.na(gd) & gd > 0)
+  if (length(rows) == 0 || length(pair_node) == 0) return(n)
+  by_node <- split(pair_ld, factor(pair_node, levels = seq_along(nx)))
+  tol <- log1p(depth_tol) + 1e-12
+  ## each combination of node and depth once (a year column repeats them)
+  key <- paste(node_of[rows], gd[rows])
+  first <- rows[!duplicated(key)]
+  cnt <- vapply(first, function(r) {
+    sum(abs(by_node[[node_of[r]]] - log(gd[r])) <= tol)
+  }, integer(1))
+  n[rows] <- cnt[match(key, key[!duplicated(key)])]
+  n
 }
 
 

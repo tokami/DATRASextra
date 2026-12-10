@@ -158,6 +158,70 @@ test_that("add_grid_support by group, with depth range and minimum coverage", {
   expect_equal(add_grid_support(out, hx, hy, yr, max_dist = 1, by = q), out)
 })
 
+test_that("add_grid_support with local depth support (depth_tol)", {
+  skip_if_not_installed("RANN")
+
+  ## a slope at 100 m next to a trench at 300 m; hauls only in the trench,
+  ## except one on the slope at x = 0
+  grid <- expand.grid(X = 0:4, Y = 0:1)
+  grid$Depth <- ifelse(grid$Y == 0, 100, 300)
+  hx <- c(0, 0:4)
+  hy <- c(0, rep(1, 5))
+  hd <- c(100, rep(300, 5))
+  yr <- rep(2001, 6)
+
+  ## the overall depth range (100-300 m) holds all nodes
+  out0 <- add_grid_support(grid, hx, hy, yr, max_dist = 1, depth = hd)
+  expect_true(all(out0$supported))
+  expect_false("local_depth_ok" %in% names(out0))
+
+  out <- add_grid_support(grid, hx, hy, yr, max_dist = 1, depth = hd,
+                          depth_tol = 0.35)
+  slope <- out$Y == 0
+  ## slope nodes: only the haul at x = 0 is at a similar depth, within 1 of
+  ## the nodes at x = 0 and 1
+  expect_equal(out$local_depth_hauls[slope], c(1, 1, 0, 0, 0))
+  ## trench nodes: the trench hauls within 1 (2 at the ends, 3 inside)
+  expect_equal(out$local_depth_hauls[!slope], c(2, 3, 3, 3, 2))
+  expect_equal(out$supported, out$local_depth_ok)
+  expect_equal(which(out$supported & slope), 1:2)
+
+  ## min_hauls
+  out2 <- add_grid_support(grid, hx, hy, yr, max_dist = 1, depth = hd,
+                           depth_tol = 0.35, min_hauls = 3)
+  expect_equal(out2$X[out2$supported], 1:3)
+
+  ## tolerance is relative: 100 m and 300 m are a factor of 3 apart, so with
+  ## depth_tol = 2 the trench hauls count for the slope
+  out3 <- add_grid_support(grid, hx, hy, yr, max_dist = 1, depth = hd,
+                           depth_tol = 2)
+  expect_equal(out3$local_depth_hauls[slope], c(2, 2, 1, 1, 1))
+
+  ## by group adds a suffix; a year column repeats the nodes
+  gy <- merge(grid, data.frame(year = 2001:2002), by = NULL)
+  out4 <- add_grid_support(gy, hx, hy, yr, max_dist = 1, depth = hd,
+                           depth_tol = 0.35, by = rep(1, 6))
+  expect_true(all(c("local_depth_hauls_1", "local_depth_ok_1") %in% names(out4)))
+  expect_equal(out4$local_depth_hauls_1[out4$year == 2002],
+               out$local_depth_hauls)
+
+  ## nodes without depth and hauls without depth do not count
+  g5 <- grid
+  g5$Depth[1] <- NA
+  out5 <- add_grid_support(g5, hx, hy, yr, max_dist = 1,
+                           depth = c(NA, hd[-1]), depth_tol = 0.35)
+  expect_equal(out5$local_depth_hauls[slope], rep(0, 5))
+  expect_false(anyNA(out5$local_depth_ok))
+
+  ## argument checks
+  expect_error(add_grid_support(grid, hx, hy, yr, max_dist = 1, depth_tol = 0.3),
+               "depth_tol requires depth")
+  expect_error(add_grid_support(grid, hx, hy, yr, max_dist = 1, depth = hd,
+                                depth_tol = -1), "depth_tol must be")
+  expect_error(add_grid_support(grid, hx, hy, yr, max_dist = 1, depth = hd,
+                                depth_tol = 0.3, min_hauls = 0), "min_hauls must be")
+})
+
 test_that("add_grid_support checks its inputs", {
   expect_error(add_grid_support(data.frame(X = 1, Y = 1), 1, 1, 1, max_dist = 1,
                                 by = 1:2), "by must have")

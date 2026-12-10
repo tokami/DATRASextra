@@ -17,7 +17,9 @@ add_grid_support(
   depth = NULL,
   depth_probs = c(0, 1),
   depth_col = "Depth",
-  min_coverage = NULL
+  min_coverage = NULL,
+  depth_tol = NULL,
+  min_hauls = 1
 )
 }
 \arguments{
@@ -58,12 +60,25 @@ range. Default \code{c(0, 1)}: from the shallowest to the deepest haul.}
 \item{min_coverage}{Optional number between 0 and 1. When given,
 \code{supported} also requires \code{coverage >= min_coverage}, e.g. to keep the
 nodes the survey covers regularly.}
+
+\item{depth_tol}{Optional positive number for the local depth support.
+When given (requires \code{depth}), the columns \code{local_depth_hauls}, the
+number of hauls within \code{max_dist} of a node whose depth lies within a
+factor of \code{1 + depth_tol} of the depth of the node, and
+\code{local_depth_ok}, whether this is at least \code{min_hauls}, are added, and
+\code{supported} also requires \code{local_depth_ok}. E.g. \code{depth_tol = 0.35}:
+hauls at 74-135 m support a node at 100 m.}
+
+\item{min_hauls}{Minimum number of hauls at a similar depth for
+\code{local_depth_ok}. Default 1. Only used with \code{depth_tol}.}
 }
 \value{
 \code{grid} with the columns \code{in_depth_range} (logical; only when
-\code{depth} is given), \code{supported} (logical; only when \code{grid} has a \code{year}
-column, otherwise coverage by all hauls) and \code{coverage} (numeric between
-0 and 1) added, with a suffix for each value of \code{by} when given.
+\code{depth} is given), \code{local_depth_hauls} (integer) and \code{local_depth_ok}
+(logical; both only when \code{depth_tol} is given), \code{supported} (logical;
+only when \code{grid} has a \code{year} column, otherwise coverage by all hauls)
+and \code{coverage} (numeric between 0 and 1) added, with a suffix for each
+value of \code{by} when given.
 }
 \description{
 Adds two columns to a prediction grid from \code{\link[=make_survey_grid]{make_survey_grid()}} that show
@@ -88,6 +103,17 @@ each.  Use \code{by} with the quarter of the hauls, or run the function per
 quarter (see the examples).  With \code{by}, only the columns by value are
 added; call the function once more without \code{by} for the columns of all
 hauls together.
+
+The depth range (\code{depth}) is that of all hauls, so a node can lie within
+it although the hauls near it are all much deeper or shallower, e.g. a
+narrow coastal slope next to a deep trench that is fished only in the
+trench.  A model with a depth effect then predicts for this slope from
+hauls elsewhere at that depth, without hauls nearby that confirm it.
+\code{depth_tol} flags such nodes: a node is only supported when at least
+\code{min_hauls} hauls within \code{max_dist} were taken at a similar depth.  The
+depths are compared on the log scale, so the tolerance is relative, and
+the hauls of all years (of a group of \code{by}) count, without \code{window} and
+\code{fill_gaps}.  Hauls or nodes without depth do not count.
 }
 \examples{
 if (requireNamespace("RANN", quietly = TRUE)) {
@@ -114,6 +140,13 @@ if (requireNamespace("RANN", quietly = TRUE)) {
                          by = hh$Quarter, depth = hh$Depth,
                          depth_probs = c(0.01, 0.99), min_coverage = 0.25)
   head(gq)
+
+  ## Also require at least 3 hauls within 0.3 degrees at a depth within
+  ## 35 \% of the depth of the node
+  gl <- add_grid_support(nodes, hh$lon, hh$lat, years, max_dist = 0.3,
+                         by = hh$Quarter, depth = hh$Depth,
+                         depth_tol = 0.35, min_hauls = 3)
+  table(gl$local_depth_ok_1)
 }
 
 }
