@@ -227,13 +227,14 @@ Logo: Co-funded by the EU
 - [`add_bathymetry()`](https://tokami.github.io/DATRASextra/reference/add_bathymetry.md)
   : Add depth from NOAA bathymetry
 
+- [`add_grid_occupancy()`](https://tokami.github.io/DATRASextra/reference/add_grid_occupancy.md)
+  : Flag grid nodes near the hauls with catch
+
 - [`add_grid_support()`](https://tokami.github.io/DATRASextra/reference/add_grid_support.md)
   : Flag grid nodes covered by the hauls of each year
 
 - [`add_ices_areas()`](https://tokami.github.io/DATRASextra/reference/add_ices_areas.md)
-  :
-
-  Add ICES area information to a `datras_raw` object
+  : Add ICES areas to hauls or grid cells
 
 - [`add_numbers_at_length()`](https://tokami.github.io/DATRASextra/reference/add_numbers_at_length.md)
   : Add numbers-at-length to a DATRAS object
@@ -275,10 +276,18 @@ Logo: Co-funded by the EU
 
   Convert a `datras_raw` object to FishGlob format
 
+- [`as_index_table()`](https://tokami.github.io/DATRASextra/reference/as_index_table.md)
+  : Table of an abundance index, e.g. for SPiCT
+
 - [`as_long_format()`](https://tokami.github.io/DATRASextra/reference/as_long_format.md)
   :
 
   Convert a `datras_raw` object to a long-format table
+
+- [`as_surveyindex()`](https://tokami.github.io/DATRASextra/reference/as_surveyindex.md)
+  :
+
+  Prepare a `datras_raw` object for the surveyIndex package
 
 - [`as_table()`](https://tokami.github.io/DATRASextra/reference/as_table.md)
   :
@@ -346,6 +355,9 @@ Logo: Co-funded by the EU
 
   Remove the HL table from a `datras_raw` object
 
+- [`drop_sparse_levels()`](https://tokami.github.io/DATRASextra/reference/drop_sparse_levels.md)
+  : Remove hauls of levels with few positive hauls
+
 - [`extraction()`](https://tokami.github.io/DATRASextra/reference/extraction.md)
   :
 
@@ -357,11 +369,21 @@ Logo: Co-funded by the EU
 - [`get_aphia()`](https://tokami.github.io/DATRASextra/reference/get_aphia.md)
   : Get WoRMS AphiaIDs from species names
 
+- [`get_grid_distance()`](https://tokami.github.io/DATRASextra/reference/get_grid_distance.md)
+  : Distance from hauls to the nearest grid node
+
+- [`get_haul_catch()`](https://tokami.github.io/DATRASextra/reference/get_haul_catch.md)
+  : Catch per haul of selected length classes
+
 - [`get_land()`](https://tokami.github.io/DATRASextra/reference/get_land.md)
   : Load dissolved Natural Earth land polygon
 
 - [`get_latin()`](https://tokami.github.io/DATRASextra/reference/get_latin.md)
   : Get scientific names from WoRMS AphiaIDs
+
+- [`get_statrec()`](https://tokami.github.io/DATRASextra/reference/get_statrec.md)
+  [`get_statrec_coords()`](https://tokami.github.io/DATRASextra/reference/get_statrec.md)
+  : ICES statistical rectangles
 
 - [`list_prune_datras_available()`](https://tokami.github.io/DATRASextra/reference/list_prune_datras_available.md)
   : Available columns in a datras_raw object
@@ -380,6 +402,9 @@ Logo: Co-funded by the EU
 
 - [`plot_datras_overview()`](https://tokami.github.io/DATRASextra/reference/plot_datras_overview.md)
   : Unified DATRAS overview plotting
+
+- [`plot_grid()`](https://tokami.github.io/DATRASextra/reference/plot_grid.md)
+  : Map columns of a prediction grid
 
 - [`plot_length_distribution()`](https://tokami.github.io/DATRASextra/reference/plot_length_distribution.md)
   : Plot catch distribution by length class
@@ -420,6 +445,9 @@ Logo: Co-funded by the EU
 
 - [`suggest_length_cuts()`](https://tokami.github.io/DATRASextra/reference/suggest_length_cuts.md)
   : Suggest length groups with equal numbers of fish
+
+- [`summarise_catch()`](https://tokami.github.io/DATRASextra/reference/summarise_catch.md)
+  : Positive hauls and mean catch by group and length class
 
 - [`survey_info`](https://tokami.github.io/DATRASextra/reference/survey_info.md)
   : Survey information table

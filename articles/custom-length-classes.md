@@ -173,8 +173,8 @@ be converted to weight at length with:
 dab <- add_weight_at_length(dab)
 ```
 
-This adds a matrix `HH$Wgt`, containing the estimated weight in each
-length class for each haul.
+This adds a matrix `HH$Wgt`, containing the estimated weight (in kg) in
+each length class for each haul.
 
 The function uses the midpoints of the existing length bins in `HH$N`
 (stored in `attr(dab, "cm.breaks")`) and converts these lengths to
@@ -260,12 +260,12 @@ head(dab[["HH"]][["HaulN"]])
 
 head(dab[["HH"]][["HaulWgt"]])
 #>                                 (0-17.75] (17.75-Inf]
-#> NS-IBTS:2020:1:DK:26D4:GOV:6:1    827.351   17254.956
-#> NS-IBTS:2020:1:DK:26D4:GOV:8:2   1271.323    9564.190
-#> NS-IBTS:2020:1:DK:26D4:GOV:10:3  6791.159   18232.151
-#> NS-IBTS:2020:1:DK:26D4:GOV:11:4  1431.634    9428.701
-#> NS-IBTS:2020:1:DK:26D4:GOV:19:5 10722.575   21479.931
-#> NS-IBTS:2020:1:DK:26D4:GOV:21:6     0.000      70.997
+#> NS-IBTS:2020:1:DK:26D4:GOV:6:1   0.827351   17.254956
+#> NS-IBTS:2020:1:DK:26D4:GOV:8:2   1.271323    9.564190
+#> NS-IBTS:2020:1:DK:26D4:GOV:10:3  6.791159   18.232151
+#> NS-IBTS:2020:1:DK:26D4:GOV:11:4  1.431634    9.428701
+#> NS-IBTS:2020:1:DK:26D4:GOV:19:5 10.722575   21.479931
+#> NS-IBTS:2020:1:DK:26D4:GOV:21:6  0.000000    0.070997
 ```
 
 By default, the column names reflect the chosen cut points, but they can
@@ -316,13 +316,13 @@ head(dab[["HH"]][["HaulN"]])
 #> NS-IBTS:2020:1:DK:26D4:GOV:19:5      0     477      55        0
 #> NS-IBTS:2020:1:DK:26D4:GOV:21:6      0       1       0        0
 head(dab[["HH"]][["HaulWgt"]])
-#>                                  (0-10]   (10-20]   (20-30] (30-100]
-#> NS-IBTS:2020:1:DK:26D4:GOV:6:1    0.000  3580.677 14501.630    0.000
-#> NS-IBTS:2020:1:DK:26D4:GOV:8:2  101.731  3922.918  6810.864    0.000
-#> NS-IBTS:2020:1:DK:26D4:GOV:10:3  97.553 15625.723  9300.034    0.000
-#> NS-IBTS:2020:1:DK:26D4:GOV:11:4  28.778  2959.600  7581.233  290.724
-#> NS-IBTS:2020:1:DK:26D4:GOV:19:5   0.000 26478.676  5723.830    0.000
-#> NS-IBTS:2020:1:DK:26D4:GOV:21:6   0.000    70.997     0.000    0.000
+#>                                   (0-10]   (10-20]   (20-30] (30-100]
+#> NS-IBTS:2020:1:DK:26D4:GOV:6:1  0.000000  3.580677 14.501630 0.000000
+#> NS-IBTS:2020:1:DK:26D4:GOV:8:2  0.101731  3.922918  6.810864 0.000000
+#> NS-IBTS:2020:1:DK:26D4:GOV:10:3 0.097553 15.625723  9.300034 0.000000
+#> NS-IBTS:2020:1:DK:26D4:GOV:11:4 0.028778  2.959600  7.581233 0.290724
+#> NS-IBTS:2020:1:DK:26D4:GOV:19:5 0.000000 26.478676  5.723830 0.000000
+#> NS-IBTS:2020:1:DK:26D4:GOV:21:6 0.000000  0.070997  0.000000 0.000000
 ```
 
 These summaries can then be used to explore whether the spatial

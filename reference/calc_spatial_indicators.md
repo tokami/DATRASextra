@@ -35,8 +35,10 @@ calc_spatial_indicators(
 
   Standardisation applied to `value_var` before weighting:
   `"per_swept_area"` (per km^2; requires `SweptArea`), `"per_hour"` (per
-  hour; uses `HaulDur`), or `"count"` (raw totals). Default
-  `"per_swept_area"`.
+  hour; uses `HaulDur`), or `"count"` (raw totals). With `HaulWgt` in kg
+  (the default of
+  [`add_total_weight_by_haul()`](https://tokami.github.io/DATRASextra/reference/add_total_weight_by_haul.md)),
+  `"per_swept_area"` gives kg per km^2. Default `"per_swept_area"`.
 
 - by:
 

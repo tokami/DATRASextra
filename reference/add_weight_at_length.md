@@ -14,6 +14,8 @@ add_weight_at_length(
   lw_source = c("lookup", "ca"),
   lw_pars = NULL,
   lookup_as_backup = FALSE,
+  weight_unit = c("kg", "g"),
+  lw_unit = NULL,
   verbose = TRUE
 )
 ```
@@ -74,13 +76,28 @@ add_weight_at_length(
   Logical. If `TRUE` and `lw_source = "ca"`, the `species_info` lookup
   table is used when `CA` data are insufficient. Default: `FALSE`.
 
+- weight_unit:
+
+  Unit of the weights added to `HH`: `"kg"` (default) or `"g"`. The unit
+  is stored in `attr(x, "weight_unit")`.
+
+- lw_unit:
+
+  Units of custom `lw_pars`: `"g_cm"` (weight in g, length in cm, as in
+  FishBase and `species_info`), `"kg_cm"` (weight in kg, length in cm)
+  or `"g_mm"` (weight in g, length in mm). `a` is converted to the g and
+  cm scale; `b` does not depend on the units. If `NULL` (default),
+  `"g_cm"` is assumed, with a message when `lw_pars` is given. Ignored
+  without `lw_pars`.
+
 - verbose:
 
   Logical. If `TRUE` (default), progress messages are printed.
 
 ## Value
 
-A `datras_raw` object with estimated weight information added.
+A `datras_raw` object with the matrix `Wgt` (weight at length per haul,
+in `weight_unit`) added to `HH` and the attribute `"weight_unit"`.
 
 ## Details
 
@@ -104,6 +121,25 @@ lengths are on the same scale.
 When `lw_source = "lookup"`, parameters `a` and `b` are taken from the
 built-in `species_info` table, matched by `Valid_Aphia`.
 
+## Units
+
+Lengths in DATRAS are converted to cm (`LngtCm`) and individual weights
+in `CA` (`IndWgt`) are in g. The parameters from `CA` and from
+`species_info` are therefore on the g and cm scale, and so must custom
+`lw_pars`, unless `lw_unit` says otherwise. Mixing up these units
+changes the weights about 1000-fold. A warning is therefore given when
+custom parameters give more than 10 times or less than a tenth of the
+weight from `species_info` at the median length of the species, or, for
+species without parameters in `species_info`, when `a` (on the g and cm
+scale) is outside 1e-4 to 1.
+
+The weights in `Wgt` are returned in kg by default (`weight_unit`). With
+swept area in \\km^2\\ from
+[`add_swept_area()`](https://tokami.github.io/DATRASextra/reference/add_swept_area.md),
+`HaulWgt / SweptArea` (see
+[`add_total_weight_by_haul()`](https://tokami.github.io/DATRASextra/reference/add_total_weight_by_haul.md))
+is then the biomass in kg per \\km^2\\.
+
 ## See also
 
 [`check_weights()`](https://tokami.github.io/DATRASextra/reference/check_weights.md),
@@ -126,9 +162,18 @@ x <- add_weight_at_length(dab, lw_source = "lookup")
 
 ## Custom parameters (single species) - named vector
 x <- add_weight_at_length(dab, lw_pars = c(a = 0.00832, b = 3.09))
+#> Assuming that lw_pars are for weight in g and length in cm (set 'lw_unit' to change this).
 
 ## Custom parameters (single species) - data frame
 x <- add_weight_at_length(dab, lw_pars = data.frame(a = 0.00832, b = 3.09))
+#> Assuming that lw_pars are for weight in g and length in cm (set 'lw_unit' to change this).
+
+## Custom parameters for weight in g and length in mm
+x <- add_weight_at_length(dab, lw_pars = c(a = 0.00832 / 10^3.09, b = 3.09),
+                          lw_unit = "g_mm")
+
+## Weights in g instead of kg
+x <- add_weight_at_length(dab, weight_unit = "g")
 
 if (FALSE) { # \dontrun{
 ## Custom parameters for multiple species

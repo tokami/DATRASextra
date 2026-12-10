@@ -484,9 +484,9 @@ surv <- clean_datras(mini, explain_codes = TRUE)
 #>    4     10  Individual standard species recorded
 #> 
 #> BySpecRecCode:
-#> Code      n  Description                 
-#>    0    170  No bycatch species recorded 
-#>    1  12904  All bycatch species recorded
+#> Code      n  Description                                                   
+#>    0    170  No by-catch species recorded                                  
+#>    1  12904  Open ended by-catch list - all species, even species complexes
 #> 
 #> Hauls with missing lon: 0
 #> Hauls with missing lat: 0
@@ -1243,17 +1243,17 @@ identification artefact rather than ecology.
 ``` r
 
 surv_area <- add_ices_areas(surv)
-#> Matched 12700 of 12725 hauls to ICES areas (25 unmatched -> NA)
+#> Matched 12725 of 12725 hauls to ICES areas (2138 in rectangles split between areas).
 
 ## Adds Area_Full, Area_27 and Ecoregion to HH
 head(sort(table(surv_area[["HH"]]$Area_27), decreasing = TRUE))
 #> 
-#>    4.b    4.a 3.d.25    7.e    4.c 3.d.24 
-#>   2826   1488   1018    803    776    611
+#>    4.b    4.a 3.d.25    7.e    4.c 3.d.26 
+#>   2900   1532   1106    911    896    618
 
 ## Hauls that could not be attributed
 sum(is.na(surv_area[["HH"]]$Area_27))
-#> [1] 1243
+#> [1] 0
 ```
 
 The function reports how many hauls it matched. Hauls that cannot be
@@ -1455,8 +1455,9 @@ reference_tables()[c("table", "kind", "rows", "generated", "status")]
 #> 2         species_info exported   2064 2026-09-15     ok
 #> 3          survey_info exported     28 2026-10-03     ok
 #> 4 survey_info_full_raw exported 144401 2026-10-03     ok
-#> 5     ices_area_lookup internal   6758 2026-10-03     ok
-#> 6        spread_models internal     12 2026-10-03     ok
+#> 5     ices_area_lookup internal   6955 2026-10-03     ok
+#> 6      ices_area_split internal  34618 2026-10-03     ok
+#> 7        spread_models internal     12 2026-10-03     ok
 ```
 
 `generated` is when each table entered the package, and `status`

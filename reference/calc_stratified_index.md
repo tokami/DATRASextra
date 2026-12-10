@@ -32,9 +32,11 @@ calc_stratified_index(
   Name of the `HH` column containing per-haul values. Default `"HaulN"`
   (total numbers per haul, added by
   [`add_total_numbers_by_haul()`](https://tokami.github.io/DATRASextra/reference/add_total_numbers_by_haul.md)).
-  Use `"HaulWgt"` for a biomass index. The column may be a numeric
-  vector (single group) or a matrix (one column per length group); in
-  the latter case one index is computed per column.
+  Use `"HaulWgt"` for a biomass index (by default in kg, see
+  [`add_total_weight_by_haul()`](https://tokami.github.io/DATRASextra/reference/add_total_weight_by_haul.md)).
+  The column may be a numeric vector (single group) or a matrix (one
+  column per length group); in the latter case one index is computed per
+  column.
 
 - strata_var:
 
@@ -47,7 +49,8 @@ calc_stratified_index(
   km^2 swept; requires `SweptArea` from
   [`add_swept_area()`](https://tokami.github.io/DATRASextra/reference/add_swept_area.md)),
   `"per_hour"` (per hour; uses `HaulDur`), or `"count"` (no
-  standardisation, raw totals per haul).
+  standardisation, raw totals per haul). With `value_var = "HaulWgt"` in
+  kg and `"per_swept_area"`, the index is in kg per km^2.
 
 - by:
 

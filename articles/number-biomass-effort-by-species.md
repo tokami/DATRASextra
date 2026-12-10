@@ -66,8 +66,8 @@ surv <- add_total_weight_by_haul(surv)
 ```
 
 This adds `HaulWgt` to the `HH` table, containing the total estimated
-biomass by haul. To standardize abundance and biomass by swept area, a
-swept-area estimate can be added to each haul:
+biomass by haul in kg. To standardize abundance and biomass by swept
+area, a swept-area estimate can be added to each haul:
 
 ``` r
 
@@ -85,10 +85,10 @@ calculated by dividing haul-level totals by swept area (in km²):
 ``` r
 
 
-# abundance per km2
+# abundance per km2 (numbers/km2)
 surv[['HH']]$CPUE_N <- surv$HH$HaulN / surv$HH$SweptArea
 
-# biomass per km2
+# biomass per km2 (kg/km2)
 surv[['HH']]$CPUE_W <- surv$HH$HaulWgt / surv$HH$SweptArea
 ```
 
@@ -97,4 +97,28 @@ as:
 
 - numbers per \\km^2\\ (`CPUE_N`)
 
-- biomass per \\km^2\\ (`CPUE_W`)
+- biomass in kg per \\km^2\\ (`CPUE_W`)
+
+## Units
+
+The units follow from the DATRAS data:
+
+- Lengths are in cm: `LngtCm` is converted from the length class and the
+  length code (`LngtCode`) of each record.
+- Individual weights in `CA` (`IndWgt`) are in g, so the length-weight
+  parameters fitted to `CA` (`lw_source = "ca"`) give the weight in g
+  for the length in cm. The parameters in `species_info`
+  (`lw_source = "lookup"`, from FishBase) are on the same scale.
+- [`add_weight_at_length()`](https://tokami.github.io/DATRASextra/reference/add_weight_at_length.md)
+  and
+  [`add_total_weight_by_haul()`](https://tokami.github.io/DATRASextra/reference/add_total_weight_by_haul.md)
+  return the weight in kg by default (`weight_unit = "g"` for g); the
+  unit is stored in `attr(x, "weight_unit")`.
+- Swept area from
+  [`add_swept_area()`](https://tokami.github.io/DATRASextra/reference/add_swept_area.md)
+  is in km² (wing spread and distance in m).
+
+Hence `HaulWgt / SweptArea` is in kg/km². Custom length-weight
+parameters (`lw_pars`) are assumed to be for weight in g and length in
+cm; use `lw_unit` if they are for weight in kg (`"kg_cm"`) or length in
+mm (`"g_mm"`).

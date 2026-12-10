@@ -165,6 +165,14 @@ factor level. `haul.id` is left as built by DATRAS, so a haul without a
 station number keeps an identifier such as
 `"BTS:2022:1:GB:74E9:BT4P::5"`.
 
+Archives downloaded with versions of
+[`download_datras()`](https://tokami.github.io/DATRASextra/reference/download_datras.md)
+from before the changes of the DATRAS Download API at the end of 2026
+may lack `Valid_Aphia` in `HL` and hold ICES survey codes (e.g.
+`"B3499"`) instead of survey names in `Survey` and `haul.id`. A warning
+is given for such archives; download them again with
+`download_datras(..., overwrite = TRUE)`.
+
 ## See also
 
 [`download_datras()`](https://tokami.github.io/DATRASextra/reference/download_datras.md),

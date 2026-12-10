@@ -60,5 +60,6 @@ surv <- add_total_weight_by_haul(surv)
 ```
 
 This adds `HaulWgt` to the `HH` table, containing the total estimated
-weight by haul. As for abundance, custom length-group summaries can be
-generated when `length_cuts` is used.
+weight by haul in kg (`weight_unit = "g"` for g). As for abundance,
+custom length-group summaries can be generated when `length_cuts` is
+used.

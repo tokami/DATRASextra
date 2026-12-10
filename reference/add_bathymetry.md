@@ -18,6 +18,7 @@ add_bathymetry(
   resolution = 1,
   path = NULL,
   depth_range = NULL,
+  clamp = FALSE,
   col = "Depth"
 )
 ```
@@ -59,6 +60,12 @@ add_bathymetry(
   `depth_ok` is added that is `TRUE` where the depth lies within the
   range.
 
+- clamp:
+
+  Logical. If `TRUE`, depths outside `depth_range` are set to its
+  nearest limit, e.g. so that a model of depth is not extrapolated.
+  `depth_ok` still shows where they lay outside. Default `FALSE`.
+
 - col:
 
   Name of the depth column to add. Default `"Depth"`, as in `HH`.
@@ -66,7 +73,7 @@ add_bathymetry(
 ## Value
 
 `d` with the depth column, and `depth_ok` when `depth_range` is given,
-added.
+added. Positions on land keep `NA` with `clamp = TRUE`.
 
 ## Details
 

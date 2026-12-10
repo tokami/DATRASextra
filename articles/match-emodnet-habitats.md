@@ -143,9 +143,8 @@ habitat <- st_make_valid(habitat)
 names(habitat)
 ```
 
-    #>  [1] "id"         "objectid"   "oxygen"     "salinity"   "energy"    
-    #>  [6] "biozone"    "substrate"  "eunis2019c" "eunis2019d" "all2019d"  
-    #> [11] "all2019dl2" "geometry"
+> **Note:** the EMODnet Seabed Habitats server could not be reached when
+> this page was built, so the output of the remaining code is not shown.
 
 The key habitat attributes in this layer are `eunis2019c` (EUNIS 2019
 code), `eunis2019d` (EUNIS 2019 description), and `all2019d` (full
@@ -177,13 +176,6 @@ joined  <- st_join(hauls_m, habitat[habitat_col], join = st_intersects)
 
 ## One habitat value per haul.id
 head(st_drop_geometry(joined))
-#>                                  haul.id substrate
-#> 147  NS-IBTS:2020:1:NL:64T2:GOV:38F306:6      Sand
-#> 176 NS-IBTS:2020:1:NL:64T2:GOV:38F235:35      Sand
-#> 177 NS-IBTS:2020:1:NL:64T2:GOV:38F236:36      Sand
-#> 178 NS-IBTS:2020:1:NL:64T2:GOV:37F237:37      Sand
-#> 179 NS-IBTS:2020:1:NL:64T2:GOV:37F238:38      Sand
-#> 184 NS-IBTS:2020:1:NL:64T2:GOV:38F343:43      Sand
 ```
 
 Because polygon boundaries can overlap or hauls can sit on a border,
@@ -212,9 +204,6 @@ box[["HH"]]$habitat <- joined[[habitat_col]][
 
 ## Check the result
 table(box[["HH"]]$habitat, useNA = "ifany")
-#> 
-#> Coarse substrate       Muddy sand             Sand        Sandy mud 
-#>                7                1               45                8
 ```
 
 Because we worked on the `box` subset throughout, every haul in it gets
@@ -243,8 +232,6 @@ hauls_hab <- st_as_sf(
 plot(hauls_hab["habitat"], pch = 19,
      main = "Selected hauls coloured by EMODnet seabed substrate")
 ```
-
-![](match-emodnet-habitats_files/figure-html/unnamed-chunk-14-1.png)
 
 ## Summary
 

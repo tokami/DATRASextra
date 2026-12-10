@@ -60,11 +60,13 @@ A data frame with columns:
 
 - a:
 
-  Length–weight relationship parameter \\a\\ (in \\W = a L^b\\).
+  Length-weight relationship parameter \\a\\ (in \\W = a L^b\\, with
+  weight \\W\\ in g and length \\L\\ in cm; median over the FishBase
+  records of the species).
 
 - b:
 
-  Length–weight relationship parameter \\b\\ (in \\W = a L^b\\).
+  Length-weight relationship parameter \\b\\ (in \\W = a L^b\\).
 
 - Loo:
 
@@ -106,13 +108,13 @@ A data frame with columns:
 
 - aFG:
 
-  Length–weight relationship parameter \\a\\ (in \\W = a L^b\\) used in
-  FishGlobe.
+  Length-weight relationship parameter \\a\\ (in \\W = a L^b\\, with
+  \\W\\ in g and \\L\\ in cm) used in FishGlob.
 
 - bFG:
 
-  Length–weight relationship parameter \\b\\ (in \\W = a L^b\\) used in
-  FishGlobe.
+  Length-weight relationship parameter \\b\\ (in \\W = a L^b\\) used in
+  FishGlob.
 
 ## Source
 

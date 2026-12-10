@@ -1,5 +1,242 @@
 # Changelog
 
+## DATRASextra (development version)
+
+### Breaking changes
+
+- [`add_weight_at_length()`](https://tokami.github.io/DATRASextra/reference/add_weight_at_length.md)
+  and
+  [`add_total_weight_by_haul()`](https://tokami.github.io/DATRASextra/reference/add_total_weight_by_haul.md)
+  now return the weights (`Wgt`, `HaulWgt`, `HaulWgtPerMin`) in kg
+  instead of g, so that `HaulWgt / SweptArea` is the biomass in kg/km^2
+  ([\#51](https://github.com/tokami/DATRASextra/issues/51)). The new
+  argument `weight_unit = "g"` restores the old behaviour. The unit is
+  stored in `attr(x, "weight_unit")`, kept by
+  [`c()`](https://rdrr.io/r/base/c.html), printed with the object and
+  used in the axis label of
+  [`plot_length_distribution()`](https://tokami.github.io/DATRASextra/reference/plot_length_distribution.md).
+  Changing the unit converts all weight columns in `HH` (`Wgt`,
+  `HaulWgt`, `HaulWgtPerMin`), and
+  [`c()`](https://rdrr.io/r/base/c.html) converts the inputs to the unit
+  of the first. Weight columns without the attribute, as in objects
+  saved with earlier versions, are taken to be in g, with a message.
+
+- [`add_total_weight_by_haul()`](https://tokami.github.io/DATRASextra/reference/add_total_weight_by_haul.md)
+  warns when it reuses an existing `Wgt` and arguments for the
+  length-weight relationship (`lw_pars`, `lw_source`, …) are given,
+  since they have no effect.
+
+### New features
+
+- [`add_weight_at_length()`](https://tokami.github.io/DATRASextra/reference/add_weight_at_length.md)
+  and
+  [`add_total_weight_by_haul()`](https://tokami.github.io/DATRASextra/reference/add_total_weight_by_haul.md)
+  gain `lw_unit` for the units of custom `lw_pars`: `"g_cm"` (weight in
+  g, length in cm; assumed by default, with a message), `"kg_cm"` or
+  `"g_mm"`. Since a mix-up of these units changes the weights about
+  1000-fold, a warning is given when custom parameters give more than 10
+  times or less than a tenth of the weight from `species_info` at the
+  median length of the species (for species without parameters in
+  `species_info`: `a` outside 1e-4 to 1 on the g and cm scale). The
+  documentation and the article on biomass per unit effort now state the
+  units: lengths in cm, DATRAS weights and the parameters from `CA` and
+  `species_info` for weight in g and length in cm, swept area in km^2
+  ([\#51](https://github.com/tokami/DATRASextra/issues/51)).
+
+- New
+  [`get_statrec()`](https://tokami.github.io/DATRASextra/reference/get_statrec.md)
+  returns the ICES statistical rectangle of positions, and
+  [`get_statrec_coords()`](https://tokami.github.io/DATRASextra/reference/get_statrec.md)
+  the midpoint or corner of rectangles, following the ICES definition
+  (rows `01`-`99` from 36 N, columns `A0`-`A3` and `B0`-`M8`, no letter
+  `I`).
+  [`get_statrec()`](https://tokami.github.io/DATRASextra/reference/get_statrec.md)
+  reproduces all 6,758 rectangles of the ICES rectangle shapefile.
+  `plot_datras_overview(spatial_basis = "statrec")` now uses
+  [`get_statrec_coords()`](https://tokami.github.io/DATRASextra/reference/get_statrec.md)
+  instead of
+  [`DATRAS::icesSquare2coord()`](https://rdrr.io/pkg/DATRAS/man/icesSquare2coord.html).
+
+- [`add_ices_areas()`](https://tokami.github.io/DATRASextra/reference/add_ices_areas.md)
+  assigns areas by position (new argument `by = "position"`, the
+  default). Most rectangles lie in one area, and positions in the 506
+  rectangles that cross an area boundary (e.g. between the Skagerrak,
+  the Kattegat and the North Sea) are assigned by point in polygon, from
+  the area boundaries within these rectangles. No spatial packages are
+  needed. On 100,000 random positions in the ICES area and the 23,515
+  cells of a North Sea prediction grid, the areas agreed with a
+  point-in-polygon query on the full ICES area shapefile for every
+  position in an area. `by = "statrec"` assigns the area of the
+  rectangle, as before.
+
+  [`add_ices_areas()`](https://tokami.github.io/DATRASextra/reference/add_ices_areas.md)
+  also works on data frames, such as prediction grids, and on data
+  without a `StatRec` column, such as surveys from other sources;
+  `vars = "StatRec"` adds the rectangle of the position.
+
+- New
+  [`drop_sparse_levels()`](https://tokami.github.io/DATRASextra/reference/drop_sparse_levels.md)
+  removes the hauls of levels of categorical variables, such as gears or
+  ships, with fewer than `min_positive` positive hauls, whose effects in
+  a model of catch rates are not estimable. The checks are repeated
+  until nothing changes, since removing a ship lowers the counts of its
+  gear. The removed levels are returned in the attribute `"dropped"`.
+
+- New
+  [`add_grid_occupancy()`](https://tokami.github.io/DATRASextra/reference/add_grid_occupancy.md)
+  flags the prediction grid nodes where a species occurs:
+  `occupied_years`, the number of years with a positive haul within
+  `max_dist`, and `occupied`, whether this is at least `min_years` and
+  the node lies within the depth range of the positive hauls.
+  Restricting the prediction to these nodes avoids predictions far from
+  any catch, which are near zero but very uncertain, and patches around
+  single positive hauls.
+
+- New
+  [`get_grid_distance()`](https://tokami.github.io/DATRASextra/reference/get_grid_distance.md)
+  returns the distance from each haul to the nearest grid node, e.g. to
+  fit a model only to the hauls near the area of prediction.
+
+- [`add_grid_support()`](https://tokami.github.io/DATRASextra/reference/add_grid_support.md)
+  gains `by`, to compute the columns separately for groups of hauls such
+  as quarters (e.g. `coverage_1`, `coverage_3`); `depth` and
+  `depth_probs`, to add `in_depth_range`, whether a node lies within the
+  depth range of the hauls, which `supported` then also requires; and
+  `min_coverage`, so that `supported` requires
+  `coverage >= min_coverage`. On the 23,515 nodes of a North Sea grid,
+  `by = Quarter` with these arguments gave the same columns as running
+  the function per quarter and combining them by hand. Without the new
+  arguments the result is unchanged.
+
+- [`add_grid_support()`](https://tokami.github.io/DATRASextra/reference/add_grid_support.md)
+  gains `depth_tol` and `min_hauls` for local depth support: a node is
+  only `supported` when at least `min_hauls` hauls within `max_dist`
+  were taken at a depth within a factor of `1 + depth_tol` of the depth
+  of the node (new columns `local_depth_hauls` and `local_depth_ok`).
+  The overall depth range of the hauls (`depth`) does not catch nodes on
+  a narrow slope next to a deep trench that is only fished in the
+  trench, where a model with a depth effect predicts from hauls
+  elsewhere at that depth. On the 5 km grid of the Skagerrak and
+  Kattegat, `depth_tol = 0.35` and `min_hauls = 3` removed 304 of 1,872
+  supported nodes in quarter 1, mostly along the Norwegian coast.
+
+- [`add_bathymetry()`](https://tokami.github.io/DATRASextra/reference/add_bathymetry.md)
+  gains `clamp`, which sets depths outside `depth_range` to its nearest
+  limit, so that a model of depth is not extrapolated.
+
+- New
+  [`plot_grid()`](https://tokami.github.io/DATRASextra/reference/plot_grid.md)
+  maps columns of a prediction grid, one panel each: numeric columns in
+  classes of a continuous palette (optionally transformed), logical,
+  character and factor columns as categories. It adds land from
+  [`get_land()`](https://tokami.github.io/DATRASextra/reference/get_land.md),
+  transformed to the coordinates of the grid (by default EPSG:3035 in
+  km, as from
+  [`add_xy()`](https://tokami.github.io/DATRASextra/reference/add_xy.md)),
+  hauls, and the boundaries of ICES areas, drawn along the cell edges
+  where a column such as `Area_27` changes, so no area shapefile is
+  needed.
+
+- New
+  [`get_haul_catch()`](https://tokami.github.io/DATRASextra/reference/get_haul_catch.md)
+  returns the numbers or weight per haul from
+  [`add_total_numbers_by_haul()`](https://tokami.github.io/DATRASextra/reference/add_total_numbers_by_haul.md)
+  or
+  [`add_total_weight_by_haul()`](https://tokami.github.io/DATRASextra/reference/add_total_weight_by_haul.md),
+  summed over all or selected length classes, e.g. the response of a
+  model of catch rates.
+
+- New
+  [`summarise_catch()`](https://tokami.github.io/DATRASextra/reference/summarise_catch.md)
+  summarises the hauls by groups such as year, survey or quarter: hauls,
+  positive hauls, their percentage and the mean catch (per unit of
+  effort with `offset`: the nominal catch rate), for each length class
+  and all together.
+
+- New
+  [`as_surveyindex()`](https://tokami.github.io/DATRASextra/reference/as_surveyindex.md)
+  prepares a `datras_raw` object for `surveyIndex::getSurveyIdx()`: the
+  response matrix `Nage` (total, selected length classes, or one column
+  per length class), `ctime`, and factors without unused levels.
+
+- New
+  [`as_index_table()`](https://tokami.github.io/DATRASextra/reference/as_index_table.md)
+  turns an index from `surveyIndex::getSurveyIdx()` or
+  [`calc_stratified_index()`](https://tokami.github.io/DATRASextra/reference/calc_stratified_index.md)
+  into a table with the standard deviation of the log index and the time
+  of the survey, as used by surplus production models such as SPiCT.
+
+### Bug fixes
+
+- The `BySpecRecCode` labels printed by
+  `clean_datras(verbose = TRUE, explain_codes = TRUE)` now match the
+  ICES vocabulary `TS_BySpecRecCode`. Codes 2, 3, 5 and 6 had wrong
+  labels (e.g. code 6, used by DYFS, is an open-ended fish species list,
+  not a selected subset), and code 7, which is not in the vocabulary,
+  was removed.
+
+- The bundled reference tables (`species_info`, `survey_info`,
+  `survey_info_full_raw`) were looked up from the package code by name,
+  which finds the lazy-loaded data only when the package is attached.
+  Without
+  [`library(DATRASextra)`](https://tokami.github.io/DATRASextra/),
+  e.g. [`DATRASextra::list_surveys()`](https://tokami.github.io/DATRASextra/reference/list_surveys.md),
+  [`add_species_info()`](https://tokami.github.io/DATRASextra/reference/add_species_info.md),
+  the lookup of length-weight parameters and the new check of custom
+  `lw_pars` failed with “object not found”. A modified copy of a table
+  in the global environment is still used first.
+
+- Indexing a `datras_raw` object with repeated hauls
+  (e.g. `x[c(1, 1, 2:n)]` for bootstrap resampling) dropped the class,
+  the names of the tables and all attributes, including `cm.breaks` and
+  `weight_unit`. They are now kept.
+
+- [`as_index_table()`](https://tokami.github.io/DATRASextra/reference/as_index_table.md)
+  kept only `Year` of a stratified index made with several `by` columns,
+  so that the rows of e.g. two quarters of a year could not be told
+  apart. The other `by` columns are now kept, and with a column
+  `Quarter` the time is taken from the quarter of each row (with a
+  warning if `quarter` or `time_of_year` give one time for several
+  quarters).
+
+- [`add_grid_support()`](https://tokami.github.io/DATRASextra/reference/add_grid_support.md)
+  and
+  [`add_grid_occupancy()`](https://tokami.github.io/DATRASextra/reference/add_grid_occupancy.md)
+  with `depth` gave `NA` instead of `FALSE` in `in_depth_range`,
+  `supported` and `occupied` when none of the hauls (of a group of `by`)
+  had a depth, so that `grid[grid$supported, ]` returned rows of `NA`.
+  The range is then unknown, and the columns are `FALSE` with a warning.
+
+- [`download_datras()`](https://tokami.github.io/DATRASextra/reference/download_datras.md)
+  handles the changes of the DATRAS Download API at the end of 2026
+  ([\#53](https://github.com/tokami/DATRASextra/issues/53)). HL now
+  gives the species as `AphiaID` instead of `ValidAphiaID`, so
+  `Valid_Aphia` was missing from HL and
+  [`clean_datras()`](https://tokami.github.io/DATRASextra/reference/clean_datras.md)
+  failed. `Survey` now holds the ICES survey code (e.g. `B3499`), with
+  the survey name moved to `DATRASSurvey`, so `Survey` and `haul.id`
+  held codes instead of names. The scientific name in HL comes as
+  `Species` instead of `ScientificName_WoRMS`. Both the old and the new
+  field names are read. The new `AphiaID` is the accepted AphiaID, like
+  `ValidAphiaID` before.
+  [`read_datras()`](https://tokami.github.io/DATRASextra/reference/read_datras.md)
+  warns about archives downloaded with earlier versions after the
+  change; download these again with
+  `download_datras(..., overwrite = TRUE)`.
+
+- The rectangle to area lookup of
+  [`add_ices_areas()`](https://tokami.github.io/DATRASextra/reference/add_ices_areas.md)
+  took the area at the centre of each rectangle, so that rectangles with
+  their centre on land had no area (e.g. 45F7 in the Skagerrak and 41G0
+  in the Kattegat; 1,201 of 6,758 rectangles, against 587 now) and
+  rectangles split between areas could get the smaller one (41G2 was
+  3.b.23, though 84 % of its sea is in 3.a.21). The lookup now takes the
+  area with the largest share of the sea in the rectangle. It also
+  covers rectangles missing from the ICES rectangle shapefile that hold
+  sea, such as the Limfjord. `data-raw/make_ices_area_lookup.R` loaded
+  the old `R/sysdata.rda` after building the new lookup, which overwrote
+  it, so rebuilds did not take effect.
+
 ## DATRASextra 0.6.0
 
 ### New features
