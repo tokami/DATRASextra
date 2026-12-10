@@ -1,6 +1,6 @@
 # Changelog
 
-## DATRASextra (development version)
+## DATRASextra 0.6.4
 
 ### Breaking changes
 
