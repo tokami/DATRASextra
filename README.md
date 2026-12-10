@@ -6,8 +6,14 @@
 <!-- badges: start -->
 
 [![R-CMD-check](https://github.com/tokami/DATRASextra/actions/workflows/R-CMD-check.yaml/badge.svg)](https://github.com/tokami/DATRASextra/actions/workflows/R-CMD-check.yaml)
+[![pkgdown](https://github.com/tokami/DATRASextra/actions/workflows/pkgdown.yaml/badge.svg)](https://tokami.github.io/DATRASextra/)
+[![GitHub
+version](https://img.shields.io/github/r-package/v/tokami/DATRASextra?label=GitHub)](https://github.com/tokami/DATRASextra)
+[![DOI](https://img.shields.io/badge/DOI-10.1016%2Fj.softx.2026.103108-blue)](https://doi.org/10.1016/j.softx.2026.103108)
 [![License: GPL
 v3](https://img.shields.io/badge/License-GPL%20v3-blue.svg)](https://www.gnu.org/licenses/gpl-3.0)
+[![Codecov test
+coverage](https://codecov.io/gh/tokami/DATRASextra/graph/badge.svg)](https://app.codecov.io/gh/tokami/DATRASextra)
 <!-- badges: end -->
 
 Makes working with ICES **DATRAS** **extra** easy!
@@ -193,11 +199,11 @@ package.
 The download route through the ICES DATRAS Download API
 (`download_datras(method = "api")`) was modelled on the R package
 *icesDatras* (Millar et al.), which is maintained by ICES and provides a
-direct interface to the DATRAS database. The mapping from the API field names
-to the DATRAS exchange names was built from `icesDatras::getDatrasFieldList()`.
-*DATRASextra* reimplements the download rather than calling *icesDatras*, so
-that every column is read as text and the downloaded files can be archived and
-verified.
+direct interface to the DATRAS database. The mapping from the API field
+names to the DATRAS exchange names was built from
+`icesDatras::getDatrasFieldList()`. *DATRASextra* reimplements the
+download rather than calling *icesDatras*, so that every column is read
+as text and the downloaded files can be archived and verified.
 
 For other regions, the
 [*surveyjoin*](https://github.com/DFO-NOAA-Pacific/surveyjoin) package

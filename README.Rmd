@@ -21,7 +21,12 @@ knitr::opts_chunk$set(
 ```
 
 <!-- badges: start -->
-  [![R-CMD-check](https://github.com/tokami/DATRASextra/actions/workflows/R-CMD-check.yaml/badge.svg)](https://github.com/tokami/DATRASextra/actions/workflows/R-CMD-check.yaml) [![License: GPL v3](https://img.shields.io/badge/License-GPL%20v3-blue.svg)](https://www.gnu.org/licenses/gpl-3.0)
+[![R-CMD-check](https://github.com/tokami/DATRASextra/actions/workflows/R-CMD-check.yaml/badge.svg)](https://github.com/tokami/DATRASextra/actions/workflows/R-CMD-check.yaml)
+[![pkgdown](https://github.com/tokami/DATRASextra/actions/workflows/pkgdown.yaml/badge.svg)](https://tokami.github.io/DATRASextra/)
+[![GitHub version](https://img.shields.io/github/r-package/v/tokami/DATRASextra?label=GitHub)](https://github.com/tokami/DATRASextra)
+[![DOI](https://img.shields.io/badge/DOI-10.1016%2Fj.softx.2026.103108-blue)](https://doi.org/10.1016/j.softx.2026.103108)
+[![License: GPL v3](https://img.shields.io/badge/License-GPL%20v3-blue.svg)](https://www.gnu.org/licenses/gpl-3.0)
+[![Codecov test coverage](https://codecov.io/gh/tokami/DATRASextra/graph/badge.svg)](https://app.codecov.io/gh/tokami/DATRASextra)
 <!-- badges: end -->
 
 
