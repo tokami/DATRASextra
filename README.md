@@ -180,7 +180,26 @@ would like to request a feature, please open an issue on GitHub with:
 
 # Citation
 
-To see how to cite *DATRASextra* in your work, run:
+If you use *DATRASextra* in your work, please cite:
+
+Mildenberger, T. K., Maioli, F., & Berg, C. W. (2026). DATRASextra: An R
+package for streamlined workflows with ICES DATRAS bottom-trawl survey
+data. *SoftwareX*, 36, 103108.
+<https://doi.org/10.1016/j.softx.2026.103108>
+
+``` bibtex
+@Article{DATRASextra,
+  title = {DATRASextra: An R package for streamlined workflows with ICES DATRAS bottom-trawl survey data},
+  author = {Tobias K. Mildenberger and Federico Maioli and Casper W. Berg},
+  journal = {SoftwareX},
+  year = {2026},
+  volume = {36},
+  pages = {103108},
+  doi = {10.1016/j.softx.2026.103108},
+}
+```
+
+You can also get the citation in R with:
 
 ``` r
 citation("DATRASextra")
