@@ -200,6 +200,14 @@ prune_fishglob <- function(x) {
 ##' Both quantities are returned in \eqn{km^2}, assuming `Distance`,
 ##' `WingSpread`, and `DoorSpread` are recorded in metres.
 ##'
+##' For double beam trawls (beam trawl gear codes with `GearEx == "DB"`), the
+##' catches of two beam trawls are added, so `SweptArea` is multiplied by two.
+##' This is an addition to the FishGlob workflow, which does not include beam
+##' trawl surveys. There are no spread models for these surveys and the beam
+##' width is not filled in from the gear code, so `SweptArea` is `NA` for beam
+##' trawl hauls without a recorded `WingSpread`. Use [add_swept_area()] with
+##' `method = "simple"` for beam trawls.
+##'
 ##' Some survey- and gear-specific filtering and manual corrections are applied
 ##' to match the FishGlob workflow.
 ##'
@@ -418,7 +426,8 @@ add_swept_area_fishglob <- function(x) {
   # -------------------------------------------------
   x[["HH"]]$SweptArea <-
     x[["HH"]]$Distance * 0.001 *
-    x[["HH"]]$WingSpread * 0.001
+    x[["HH"]]$WingSpread * 0.001 *
+    .n_beams(x[["HH"]])
 
   x[["HH"]]$DoorsArea <-
     x[["HH"]]$Distance * 0.001 *

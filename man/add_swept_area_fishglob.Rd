@@ -55,6 +55,14 @@ Door-swept area is computed analogously as:
 Both quantities are returned in \eqn{km^2}, assuming \code{Distance},
 \code{WingSpread}, and \code{DoorSpread} are recorded in metres.
 
+For double beam trawls (beam trawl gear codes with \code{GearEx == "DB"}), the
+catches of two beam trawls are added, so \code{SweptArea} is multiplied by two.
+This is an addition to the FishGlob workflow, which does not include beam
+trawl surveys. There are no spread models for these surveys and the beam
+width is not filled in from the gear code, so \code{SweptArea} is \code{NA} for beam
+trawl hauls without a recorded \code{WingSpread}. Use \code{\link[=add_swept_area]{add_swept_area()}} with
+\code{method = "simple"} for beam trawls.
+
 Some survey- and gear-specific filtering and manual corrections are applied
 to match the FishGlob workflow.
 

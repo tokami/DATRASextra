@@ -71,7 +71,12 @@ summary of missingness and imputation is attached as
 
 If \code{method = "fishglob"}, swept area is calculated using
 \code{\link[=add_swept_area_fishglob]{add_swept_area_fishglob()}}, which follows the FishGlob workflow based on
-survey-specific spread models and hierarchical fallback rules.
+survey-specific spread models and hierarchical fallback rules. FishGlob has no
+spread models for beam trawl surveys, so beam trawl hauls without a recorded
+\code{WingSpread} get \code{NA}; use \code{method = "simple"} for these.
+
+With both methods, the swept area of double beam trawls (\code{GearEx == "DB"}),
+where the catches of two beam trawls are added, is doubled.
 }
 \examples{
 \dontrun{

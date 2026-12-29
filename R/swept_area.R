@@ -46,7 +46,12 @@
 ##'
 ##' If `method = "fishglob"`, swept area is calculated using
 ##' [add_swept_area_fishglob()], which follows the FishGlob workflow based on
-##' survey-specific spread models and hierarchical fallback rules.
+##' survey-specific spread models and hierarchical fallback rules. FishGlob has no
+##' spread models for beam trawl surveys, so beam trawl hauls without a recorded
+##' `WingSpread` get `NA`; use `method = "simple"` for these.
+##'
+##' With both methods, the swept area of double beam trawls (`GearEx == "DB"`),
+##' where the catches of two beam trawls are added, is doubled.
 ##'
 ##' @return A `datras_raw` object with swept-area estimates added.
 ##'
@@ -150,6 +155,10 @@ add_swept_area <- function(x,
 ##'   SweptArea\_median = Spread\_median \times Distance \times 10^{-6}
 ##' }
 ##'
+##' For double beam trawls (beam trawl gear codes with `GearEx == "DB"`), the
+##' catches of two beam trawls are added, so both estimates are multiplied by
+##' two. The spread columns keep the width of a single beam.
+##'
 ##' The function applies the following steps:
 ##' \itemize{
 ##'   \item removes implausible values of `GroundSpeed`, `Distance`, and the
@@ -157,11 +166,15 @@ add_swept_area <- function(x,
 ##'   \item removes distance values that differ too much from reconstructed
 ##'   distance based on speed and haul duration,
 ##'   \item when `width = "WingSpread"`: applies fixed widths for selected beam
-##'   trawl gear codes and accounts for double-beam trawls via `GearEx == "DB"`,
+##'   trawl gear codes,
 ##'   \item imputes missing spread values using gear-specific medians,
-##'   \item imputes missing ground speed using gear-specific medians,
+##'   \item imputes missing ground speed using gear-specific medians; for gears
+##'   without any recorded ground speed, the median speed implied by the
+##'   distance and duration of the other hauls of the gear is used for the
+##'   distance (`GroundSpeed` stays missing),
 ##'   \item reconstructs missing towing distance from haul duration and ground
-##'   speed.
+##'   speed,
+##'   \item doubles the swept area of double beam trawls (`GearEx == "DB"`).
 ##' }
 ##'
 ##' @return A `datras_raw` object with the following fields added to `HH`:
@@ -230,9 +243,6 @@ add_swept_area_simple <- function(x,
     x$WingSpread[x$Gear == "BT4P"]   <- 4
     x$WingSpread[x$Gear == "BT6"]    <- 6
     x$WingSpread[x$Gear == "BT3"]    <- 3
-
-    ## For Beam trawls, GearEx == "DB" means double beam, i.e. catches from two beam trawls added.
-    x$BeamWidth[ !is.na(x$GearEx) & x$GearEx=="DB" ] <- x$BeamWidth[ !is.na(x$GearEx) & x$GearEx=="DB" ]*2
   }
 
   ## Track which spread values are missing before imputation
@@ -270,32 +280,38 @@ add_swept_area_simple <- function(x,
   ## Impute missing distances
   if (any(is.na(x$Distance))) {
 
-    ## TODO: try this, if all GroundSpeed missing, then just omit those rows and
-    ## print warning?
+    ## Impute missing ground speeds (median within gear)
+    hh <- x[["HH"]]
+    gears <- as.character(hh$Gear)
+    speed <- hh$GroundSpeed
+    med_speed <- tapply(speed, gears, median, na.rm = TRUE)
+    miss_s <- is.na(speed)
+    speed[miss_s] <- med_speed[gears[miss_s]]
+    x$GroundSpeed <- speed
 
-    ## Impute missing ground speeds
-    x2 <- x[["HH"]]
-    stab <- aggregate(GroundSpeed~Gear,data=x2,FUN=median,na.rm=TRUE)
-    for(i in 1:nrow(stab)){
-      if(!is.na(stab$GroundSpeed[i])){
-        x$GroundSpeed[ is.na(x$GroundSpeed) & x$Gear==stab$Gear[i]  ] <- stab$GroundSpeed[i]
-      }
-    }
-    for(i in 1:nrow(stab)){
-      sel <- which(x$Gear==stab$Gear[i] & is.na(x$GroundSpeed))
-      x$GroundSpeed[ sel ] <- stab$GroundSpeed[i]
-    }
+    ## Gears without any recorded ground speed: median of the speed implied by
+    ## the hauls of the gear with both distance and haul duration. Only used for
+    ## the distance, not written to GroundSpeed.
+    implied <- hh$Distance / (hh$HaulDur / 60 * 1852)
+    implied[!is.finite(implied) | implied < min_speed] <- NA
+    med_implied <- tapply(implied, gears, median, na.rm = TRUE)
+    miss_s <- is.na(speed)
+    speed[miss_s] <- med_implied[gears[miss_s]]
 
     ## Impute missing distances
     noDist <- which( is.na(x$Distance) )
-    x$Distance[ noDist ] <- (x$HaulDur[noDist] / 60 * 1852 * x$GroundSpeed[noDist])
+    x$Distance[ noDist ] <- (x$HaulDur[noDist] / 60 * 1852 * speed[noDist])
   }
 
   ## Distances that were missing and have now been imputed
   imp_d <- miss_d & !is.na(x[["HH"]]$Distance)
 
-  x$SweptArea <- x[["HH"]][[width]] * x$Distance * 1e-6
-  x$SweptArea_median <- x[["HH"]][[spread_med]] * x$Distance * 1e-6
+  ## Applied here rather than to the spread, so that the gear medians do not
+  ## depend on the mix of single and double beam hauls.
+  n_beams <- .n_beams(x[["HH"]])
+
+  x$SweptArea <- x[["HH"]][[width]] * n_beams * x$Distance * 1e-6
+  x$SweptArea_median <- x[["HH"]][[spread_med]] * n_beams * x$Distance * 1e-6
 
   ## Per-haul flags: swept-area imputed, and still missing after imputation
   sa_imputed <- imp_w | imp_d
@@ -317,6 +333,18 @@ add_swept_area_simple <- function(x,
 
 
 ## Internal functions ------------------------------------------------------------
+
+## Number of beam trawls towed per haul. For beam trawls, GearEx == "DB" means
+## double beam, i.e. catches from two beam trawls added; 1 for all other hauls.
+.n_beams <- function(hh) {
+  beam_trawls <- c("BT3", "BT4A", "BT4AI", "BT4P", "BT4S", "BT6", "BT7", "BT8",
+                   "BT12")
+  n_beams <- rep(1, nrow(hh))
+  if ("GearEx" %in% names(hh))
+    n_beams[hh$Gear %in% beam_trawls & hh$GearEx %in% "DB"] <- 2
+  n_beams
+}
+
 
 ## Build a survey x gear summary of swept-area missingness and imputation.
 ## `na` flags hauls whose swept area is still NA after imputation; `imputed`

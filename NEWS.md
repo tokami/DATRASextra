@@ -1,3 +1,13 @@
+# DATRASextra (development version)
+
+## Bug fixes
+
+* `add_swept_area(method = "simple")` now doubles the swept area of double beam trawls (beam trawl gear codes with `GearEx == "DB"`), where the catches of two beam trawls are added. This was documented, but had no effect, so `SweptArea` and `SweptArea_median` of these hauls were half of what they should be, and densities per swept area twice as high. This affects mainly Dutch hauls with BT8 in BTS and BT12 in NL-BSAS. `WingSpread` still holds the width of a single beam. `method = "fishglob"` now doubles these hauls as well, but only gives a swept area for beam trawls with a recorded `WingSpread`, which is now stated in the documentation.
+
+* `calc_stratified_index()` with `cpue_method = "per_swept_area"` gave indices 1e6 times too high: it still converted `SweptArea` from m^2, although `add_swept_area()` returns km^2. `index`, `se` and the confidence limits are now per km^2, as documented; `cv` and relative trends are unchanged. The same conversion was removed from `calc_spatial_indicators()`, where it cancelled out in the centre of gravity.
+
+* `add_swept_area(method = "simple")` failed with "no rows to aggregate" when a distance was missing and no haul had a `GroundSpeed`, and left the swept area missing for gears without any recorded `GroundSpeed`, such as BT8 in BTS. The distance is now reconstructed with the median speed implied by the distance and duration of the other hauls of the gear. These hauls are flagged in `SweptArea_imputed`.
+
 # DATRASextra 0.6.4
 
 ## Breaking changes

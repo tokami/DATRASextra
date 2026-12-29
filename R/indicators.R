@@ -125,7 +125,7 @@ calc_spatial_indicators <- function(x,
     grp_name <- names(val_list)[vi]
     raw_cpue <- switch(cpue_method,
       per_swept_area = val_list[[vi]] /
-        (suppressWarnings(as.numeric(as.character(hh_sub[[cpue_col]]))) * 1e-6),
+        suppressWarnings(as.numeric(as.character(hh_sub[[cpue_col]]))),
       per_hour = val_list[[vi]] /
         (suppressWarnings(as.numeric(as.character(hh_sub[[cpue_col]]))) / 60),
       count = val_list[[vi]]

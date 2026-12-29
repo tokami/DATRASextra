@@ -156,7 +156,7 @@ calc_stratified_index <- function(x,
   for (vi in seq_along(val_list)) {
     grp_name <- names(val_list)[vi]
     hh_sub$cpue <- switch(cpue_method,
-      per_swept_area = val_list[[vi]] / (hh_sub[[cpue_col]] * 1e-6),
+      per_swept_area = val_list[[vi]] / hh_sub[[cpue_col]],
       per_hour = val_list[[vi]] / (hh_sub[[cpue_col]] / 60),
       count = val_list[[vi]]
     )

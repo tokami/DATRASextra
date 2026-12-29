@@ -84,6 +84,10 @@ imputed spread:
   SweptArea\_median = Spread\_median \times Distance \times 10^{-6}
 }
 
+For double beam trawls (beam trawl gear codes with \code{GearEx == "DB"}), the
+catches of two beam trawls are added, so both estimates are multiplied by
+two. The spread columns keep the width of a single beam.
+
 The function applies the following steps:
 \itemize{
 \item removes implausible values of \code{GroundSpeed}, \code{Distance}, and the
@@ -91,11 +95,15 @@ selected spread column,
 \item removes distance values that differ too much from reconstructed
 distance based on speed and haul duration,
 \item when \code{width = "WingSpread"}: applies fixed widths for selected beam
-trawl gear codes and accounts for double-beam trawls via \code{GearEx == "DB"},
+trawl gear codes,
 \item imputes missing spread values using gear-specific medians,
-\item imputes missing ground speed using gear-specific medians,
+\item imputes missing ground speed using gear-specific medians; for gears
+without any recorded ground speed, the median speed implied by the
+distance and duration of the other hauls of the gear is used for the
+distance (\code{GroundSpeed} stays missing),
 \item reconstructs missing towing distance from haul duration and ground
-speed.
+speed,
+\item doubles the swept area of double beam trawls (\code{GearEx == "DB"}).
 }
 }
 \seealso{
