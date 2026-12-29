@@ -88,10 +88,12 @@ clean_fishglob <- function(x) {
   ## Account for by catch sampling ------------
   ## Remove hauls were not all species were recorded
   ## https://github.com/fishglob/FishGlob_data/blob/233d0f4c82114268ac2f8f58d340d11e7efb02c6/cleaning_codes/get_datras.R#L382
-  x[["HH"]] <- x[["HH"]][!(x[["HH"]]$Survey == "NS-IBTS" &
-                             x[["HH"]]$BySpecRecCode %in% c(0, 2, 3, 4, 5)) &
-                           !(x[["HH"]]$Survey == "BITS" &
-                               x[["HH"]]$BySpecRecCode == 0),]
+  ## As in FishGlob, BITS hauls with a missing code are removed as well
+  x <- subset(
+    x,
+    !(Survey %in% "NS-IBTS" & BySpecRecCode %in% c(0, 2, 3, 4, 5)),
+    !(Survey %in% "BITS" & BySpecRecCode %in% c(0, NA))
+  )
 
 
   ## Species correction -----------------------
@@ -508,6 +510,11 @@ add_total_weight_by_haul_fishglob <- function(x) {
   ## load species info
   species_info <- .ref_data("species_info")
 
+  ## drop species info columns already in HL, e.g. from add_species_info(), which
+  ## merge() would otherwise duplicate with suffixes
+  info_cols <- setdiff(names(species_info), c("WoRMS_AphiaID", "ScientificName_WoRMS"))
+  hl <- hl[, !names(hl) %in% info_cols, drop = FALSE]
+
   ## merge with species info to get a and b parameters
   hl2 <- merge(
     hl,
@@ -608,11 +615,13 @@ as_fishglob <- function(x) {
   )]
 
   # aggregate wgt and num
-  hl2 <- aggregate(
-    cbind(wgt = hl$Wgt_total, num = hl$Count),
-    by = groups,
-    FUN = function(z) sum(z, na.rm = TRUE)
-  )
+  # (not aggregate(), which drops groups with a missing value, e.g. taxa
+  # identified to family only, without a genus)
+  key <- do.call(paste, c(lapply(groups, as.character), sep = "\r"))
+  sums <- rowsum(cbind(wgt = hl$Wgt_total, num = hl$Count), key,
+                 na.rm = TRUE, reorder = FALSE)
+  hl2 <- cbind(groups[!duplicated(key), , drop = FALSE], sums)
+  rownames(hl2) <- NULL
 
   # merge back to hh (left join)
   hh2 <- merge(

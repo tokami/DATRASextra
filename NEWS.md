@@ -8,6 +8,12 @@
 
 ## Bug fixes
 
+* `as_fishglob()` silently dropped the catches of taxa with incomplete taxonomy, such as those identified to family only (e.g. Ammodytidae, Gobiidae), which have no genus. They are now kept.
+
+* `clean_fishglob()` turned BITS hauls with a missing `BySpecRecCode` into rows of `NA`. They are now removed, as in the FishGlob code.
+
+* `add_total_weight_by_haul_fishglob()` failed with "object 'aFG' not found" when `HL` already held the columns of `species_info`, e.g. after `add_species_info()`.
+
 * `add_swept_area()` warns when hauls have a swept area of 0.
 
 * `add_swept_area(method = "fishglob")` failed with unclear errors when no survey in the data has a FishGlob spread model (e.g. BTS alone), which now gives an informative error, and when no haul has a `GroundSpeed`, where missing distances now stay missing. The documentation now states that recorded spreads are always kept, as in the FishGlob code, also those that its corrections regard as implausible.
