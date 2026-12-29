@@ -200,6 +200,11 @@ prune_fishglob <- function(x) {
 ##' Both quantities are returned in \eqn{km^2}, assuming `Distance`,
 ##' `WingSpread`, and `DoorSpread` are recorded in metres.
 ##'
+##' As in the FishGlob code, a recorded spread is always kept in the output. The
+##' corrections of implausible spreads (e.g. a `WingSpread` of 50 m in NS-IBTS, or
+##' any `WingSpread` of EVHOE outside 2016-2018) do not replace the recorded
+##' values. Check the recorded spreads beforehand, e.g. with [check_outliers()].
+##'
 ##' For double beam trawls (beam trawl gear codes with `GearEx == "DB"`), the
 ##' catches of two beam trawls are added, so `SweptArea` is multiplied by two.
 ##' This is an addition to the FishGlob workflow, which does not include beam
@@ -255,6 +260,11 @@ add_swept_area_fishglob <- function(x) {
 
   surveys <- intersect(unique(x[["HH"]]$Survey),
                        names(spread_models))
+  if (length(surveys) == 0)
+    stop("FishGlob has no spread models for the survey(s) in the data (",
+         paste(unique(x[["HH"]]$Survey), collapse = ", "), "). Available for: ",
+         paste(names(spread_models), collapse = ", "),
+         ". Use add_swept_area(method = \"simple\") instead.", call. = FALSE)
 
   area2.list <- vector("list", length(surveys))
 
@@ -361,42 +371,26 @@ add_swept_area_fishglob <- function(x) {
   dist$GroundSpeed[dist$GroundSpeed <= 0 | dist$GroundSpeed > 30] <- NA
 
   # hierarchical speed imputation --------------------------------------------------------
-  # 1) Survey-Year-Ship
-  avgspeed <- aggregate(GroundSpeed ~ Survey + Year + Ship,
-                        data = dist, mean, na.rm = TRUE)
-  names(avgspeed)[4] <- "Speed2"
-  dist <- merge(dist, avgspeed,
-                by = c("Survey","Year","Ship"), all.x = TRUE)
-  dist$GroundSpeed <- ifelse(is.na(dist$GroundSpeed),
-                             dist$Speed2,
-                             dist$GroundSpeed)
-  dist$Speed2 <- NULL
+  # 1) Survey-Year-Ship, 2) Survey-Year-Country, 3) Survey-Country
+  # Without any recorded speed, missing distances stay missing
+  if (any(!is.na(dist$GroundSpeed))) {
+    for (by in list(c("Survey", "Year", "Ship"),
+                    c("Survey", "Year", "Country"),
+                    c("Survey", "Country"))) {
+      avgspeed <- aggregate(reformulate(by, "GroundSpeed"),
+                            data = dist, mean, na.rm = TRUE)
+      names(avgspeed)[length(by) + 1] <- "Speed2"
+      dist <- merge(dist, avgspeed, by = by, all.x = TRUE)
+      dist$GroundSpeed <- ifelse(is.na(dist$GroundSpeed),
+                                 dist$Speed2,
+                                 dist$GroundSpeed)
+      dist$Speed2 <- NULL
+    }
 
-  # 2) Survey-Year-Country
-  avgspeed <- aggregate(GroundSpeed ~ Survey + Year + Country,
-                        data = dist, mean, na.rm = TRUE)
-  names(avgspeed)[4] <- "Speed2"
-  dist <- merge(dist, avgspeed,
-                by = c("Survey","Year","Country"), all.x = TRUE)
-  dist$GroundSpeed <- ifelse(is.na(dist$GroundSpeed),
-                             dist$Speed2,
-                             dist$GroundSpeed)
-  dist$Speed2 <- NULL
-
-  # 3) Survey-Country
-  avgspeed <- aggregate(GroundSpeed ~ Survey + Country,
-                        data = dist, mean, na.rm = TRUE)
-  names(avgspeed)[3] <- "Speed2"
-  dist <- merge(dist, avgspeed,
-                by = c("Survey","Country"), all.x = TRUE)
-  dist$GroundSpeed <- ifelse(is.na(dist$GroundSpeed),
-                             dist$Speed2,
-                             dist$GroundSpeed)
-  dist$Speed2 <- NULL
-
-  # 4) Global
-  dist$GroundSpeed[is.na(dist$GroundSpeed)] <-
-    mean(dist$GroundSpeed, na.rm = TRUE)
+    # 4) Global
+    dist$GroundSpeed[is.na(dist$GroundSpeed)] <-
+      mean(dist$GroundSpeed, na.rm = TRUE)
+  }
 
   # recalculate distance
   dist$Distance2 <- dist$GroundSpeed * 1.852 *
@@ -596,7 +590,7 @@ add_total_weight_by_haul_fishglob <- function(x) {
 ##' fg <- as_fishglob(x)
 ##' }
 ##'
-##' @importFrom stats aggregate
+##' @importFrom stats aggregate reformulate
 ##'
 ##' @export
 as_fishglob <- function(x) {

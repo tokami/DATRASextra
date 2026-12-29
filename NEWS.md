@@ -1,6 +1,16 @@
 # DATRASextra (development version)
 
+## Breaking changes
+
+* `add_swept_area(method = "simple")` assumes a tow of 7.5 min for hauls without oxygen (`HaulVal == "N"`, BITS only), with the new argument `no_oxygen_dur`. These hauls are recorded with a duration of 0 min or of a standard tow, depending on the country. With a swept area of 0, their catch rate was not finite, and `calc_stratified_index()` dropped them, although their zero catch is real. `HaulDur` is not changed. `no_oxygen_dur = NULL` restores the old behaviour.
+
+* The argument `impute_missing` of `add_swept_area()` is deprecated. It never had an effect: missing values are always imputed with `method = "simple"`.
+
 ## Bug fixes
+
+* `add_swept_area()` warns when hauls have a swept area of 0.
+
+* `add_swept_area(method = "fishglob")` failed with unclear errors when no survey in the data has a FishGlob spread model (e.g. BTS alone), which now gives an informative error, and when no haul has a `GroundSpeed`, where missing distances now stay missing. The documentation now states that recorded spreads are always kept, as in the FishGlob code, also those that its corrections regard as implausible.
 
 * `add_swept_area(method = "simple")` now doubles the swept area of double beam trawls (beam trawl gear codes with `GearEx == "DB"`), where the catches of two beam trawls are added. This was documented, but had no effect, so `SweptArea` and `SweptArea_median` of these hauls were half of what they should be, and densities per swept area twice as high. This affects mainly Dutch hauls with BT8 in BTS and BT12 in NL-BSAS. `WingSpread` still holds the width of a single beam. `method = "fishglob"` now doubles these hauls as well, but only gives a swept area for beam trawls with a recorded `WingSpread`, which is now stated in the documentation.
 

@@ -55,6 +55,11 @@ Door-swept area is computed analogously as:
 Both quantities are returned in \eqn{km^2}, assuming \code{Distance},
 \code{WingSpread}, and \code{DoorSpread} are recorded in metres.
 
+As in the FishGlob code, a recorded spread is always kept in the output. The
+corrections of implausible spreads (e.g. a \code{WingSpread} of 50 m in NS-IBTS, or
+any \code{WingSpread} of EVHOE outside 2016-2018) do not replace the recorded
+values. Check the recorded spreads beforehand, e.g. with \code{\link[=check_outliers]{check_outliers()}}.
+
 For double beam trawls (beam trawl gear codes with \code{GearEx == "DB"}), the
 catches of two beam trawls are added, so \code{SweptArea} is multiplied by two.
 This is an addition to the FishGlob workflow, which does not include beam

@@ -13,7 +13,8 @@ add_swept_area(
   impute_missing = FALSE,
   width = "WingSpread",
   verbose = TRUE,
-  full_report = FALSE
+  full_report = FALSE,
+  no_oxygen_dur = 7.5
 )
 }
 \arguments{
@@ -35,8 +36,8 @@ distance and distance reconstructed from \code{HaulDur} and \code{GroundSpeed}.
 Distances with larger deviations are treated as missing. Only used when
 \code{method = "simple"}. Defaults to \code{0.2}.}
 
-\item{impute_missing}{Logical. Only used when \code{method = "simple"}. Defaults
-to \code{FALSE}.}
+\item{impute_missing}{Deprecated and without effect: \code{method = "simple"}
+always imputes missing values, and flags them in \code{SweptArea_imputed}.}
 
 \item{width}{Character string specifying which spread column to use as trawl
 width. Must be either \code{"WingSpread"} (default) or \code{"DoorSpread"}. Only
@@ -49,6 +50,10 @@ summary of swept-area missingness and imputation by survey and gear.}
 includes per-column missingness counts (\code{na_DoorSpread}, \code{na_WingSpread},
 \code{na_Distance}, \code{na_HaulDur}, \code{na_GroundSpeed}) for the original input
 columns. Only used when \code{method = "simple"}. Defaults to \code{FALSE}.}
+
+\item{no_oxygen_dur}{Tow duration in minutes assumed for hauls with
+\code{HaulVal == "N"} (no oxygen, BITS only). Defaults to \code{7.5}. Use \code{NULL} for
+the recorded distance and duration. Only used when \code{method = "simple"}.}
 }
 \value{
 A \code{datras_raw} object with swept-area estimates added.
@@ -74,6 +79,14 @@ If \code{method = "fishglob"}, swept area is calculated using
 survey-specific spread models and hierarchical fallback rules. FishGlob has no
 spread models for beam trawl surveys, so beam trawl hauls without a recorded
 \code{WingSpread} get \code{NA}; use \code{method = "simple"} for these.
+
+Hauls without oxygen (\code{HaulVal == "N"}) were often not towed, and are recorded
+with a duration of 0 min or of a standard tow, depending on the country. A
+swept area of 0 gives an undefined catch rate, so that these hauls would be
+lost from indices, although their zero catch is real. \code{method = "simple"}
+therefore reconstructs their distance from \code{no_oxygen_dur}, and flags them in
+\code{SweptArea_imputed}. \code{HaulDur} itself is not changed. A warning is given when
+any swept area is 0.
 
 With both methods, the swept area of double beam trawls (\code{GearEx == "DB"}),
 where the catches of two beam trawls are added, is doubled.

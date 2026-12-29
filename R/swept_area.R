@@ -24,8 +24,8 @@
 ##'   distance and distance reconstructed from `HaulDur` and `GroundSpeed`.
 ##'   Distances with larger deviations are treated as missing. Only used when
 ##'   `method = "simple"`. Defaults to `0.2`.
-##' @param impute_missing Logical. Only used when `method = "simple"`. Defaults
-##'   to `FALSE`.
+##' @param impute_missing Deprecated and without effect: `method = "simple"`
+##'   always imputes missing values, and flags them in `SweptArea_imputed`.
 ##' @param width Character string specifying which spread column to use as trawl
 ##'   width. Must be either `"WingSpread"` (default) or `"DoorSpread"`. Only
 ##'   used when `method = "simple"`; ignored for `method = "fishglob"`.
@@ -35,6 +35,9 @@
 ##'   includes per-column missingness counts (`na_DoorSpread`, `na_WingSpread`,
 ##'   `na_Distance`, `na_HaulDur`, `na_GroundSpeed`) for the original input
 ##'   columns. Only used when `method = "simple"`. Defaults to `FALSE`.
+##' @param no_oxygen_dur Tow duration in minutes assumed for hauls with
+##'   `HaulVal == "N"` (no oxygen, BITS only). Defaults to `7.5`. Use `NULL` for
+##'   the recorded distance and duration. Only used when `method = "simple"`.
 ##'
 ##' @details
 ##' If `method = "simple"`, swept area is calculated using a simple rule-based
@@ -49,6 +52,14 @@
 ##' survey-specific spread models and hierarchical fallback rules. FishGlob has no
 ##' spread models for beam trawl surveys, so beam trawl hauls without a recorded
 ##' `WingSpread` get `NA`; use `method = "simple"` for these.
+##'
+##' Hauls without oxygen (`HaulVal == "N"`) were often not towed, and are recorded
+##' with a duration of 0 min or of a standard tow, depending on the country. A
+##' swept area of 0 gives an undefined catch rate, so that these hauls would be
+##' lost from indices, although their zero catch is real. `method = "simple"`
+##' therefore reconstructs their distance from `no_oxygen_dur`, and flags them in
+##' `SweptArea_imputed`. `HaulDur` itself is not changed. A warning is given when
+##' any swept area is 0.
 ##'
 ##' With both methods, the swept area of double beam trawls (`GearEx == "DB"`),
 ##' where the catches of two beam trawls are added, is doubled.
@@ -79,9 +90,14 @@ add_swept_area <- function(x,
                            impute_missing = FALSE,
                            width = "WingSpread",
                            verbose = TRUE,
-                           full_report = FALSE) {
+                           full_report = FALSE,
+                           no_oxygen_dur = 7.5) {
 
   .check_class_datras(x)
+
+  if (!missing(impute_missing))
+    warning("`impute_missing` is deprecated and has no effect: missing values ",
+            "are always imputed with method = \"simple\".", call. = FALSE)
 
   if (method == "simple") {
 
@@ -89,18 +105,26 @@ add_swept_area <- function(x,
                                min_speed = min_speed,
                                min_dist = min_dist,
                                max_dist_dev = max_dist_dev,
-                               impute_missing = impute_missing,
                                width = width,
                                verbose = verbose,
-                               full_report = full_report)
+                               full_report = full_report,
+                               no_oxygen_dur = no_oxygen_dur)
 
   } else if (method == "fishglob") {
 
     if (!missing(width) && width != "WingSpread")
       message("The 'width' argument is ignored when method = \"fishglob\".")
+    if (!missing(no_oxygen_dur))
+      message("The 'no_oxygen_dur' argument is ignored when method = \"fishglob\".")
     x <- add_swept_area_fishglob(x)
 
   } else stop("Unknown method. Use 'simple' or 'fishglob'.")
+
+  n_zero <- sum(x[["HH"]]$SweptArea == 0, na.rm = TRUE)
+  if (n_zero > 0)
+    warning(n_zero, " haul(s) have a swept area of 0 (distance or duration of 0). ",
+            "Their catch per swept area is not finite, and they are dropped from ",
+            "indices per swept area.", call. = FALSE)
 
   return(x)
 }
@@ -126,8 +150,6 @@ add_swept_area <- function(x,
 ##' @param max_dist_dev Maximum relative deviation allowed between recorded
 ##'   distance and distance reconstructed from `HaulDur` and `GroundSpeed`.
 ##'   Distances with larger deviations are treated as missing. Defaults to `0.2`.
-##' @param impute_missing Logical. Currently included for compatibility, but not
-##'   used explicitly in the present implementation.
 ##' @param width Character string specifying which spread column to use as trawl
 ##'   width. Must be either `"WingSpread"` (default) or `"DoorSpread"`. Use
 ##'   `"DoorSpread"` for surveys that record door spread but not wing spread.
@@ -139,6 +161,8 @@ add_swept_area <- function(x,
 ##'   missingness counts (`na_DoorSpread`, `na_WingSpread`, `na_Distance`,
 ##'   `na_HaulDur`, `na_GroundSpeed`) for the original input columns. Defaults
 ##'   to `FALSE`.
+##' @param no_oxygen_dur Tow duration in minutes assumed for hauls with
+##'   `HaulVal == "N"` (no oxygen), or `NULL` to use the recorded values.
 ##'
 ##' @details
 ##' Swept area is calculated in \eqn{km^2} as:
@@ -165,6 +189,8 @@ add_swept_area <- function(x,
 ##'   selected spread column,
 ##'   \item removes distance values that differ too much from reconstructed
 ##'   distance based on speed and haul duration,
+##'   \item discards the distance of hauls without oxygen (`HaulVal == "N"`), so
+##'   that it is reconstructed from `no_oxygen_dur`,
 ##'   \item when `width = "WingSpread"`: applies fixed widths for selected beam
 ##'   trawl gear codes,
 ##'   \item imputes missing spread values using gear-specific medians,
@@ -198,14 +224,20 @@ add_swept_area_simple <- function(x,
                                   min_speed = 1,
                                   min_dist = 0,
                                   max_dist_dev = 0.2,
-                                  impute_missing = FALSE,
                                   width = "WingSpread",
                                   verbose = TRUE,
-                                  full_report = FALSE) {
+                                  full_report = FALSE,
+                                  no_oxygen_dur = 7.5) {
 
   .check_class_datras(x)
 
   width <- match.arg(width, c("WingSpread", "DoorSpread"))
+
+  if (!is.null(no_oxygen_dur) &&
+        !(is.numeric(no_oxygen_dur) && length(no_oxygen_dur) == 1 &&
+            is.finite(no_oxygen_dur) && no_oxygen_dur > 0))
+    stop("`no_oxygen_dur` must be a single positive number (minutes) or NULL.",
+         call. = FALSE)
 
   if (!width %in% names(x[["HH"]]))
     stop("Column '", width, "' not found in x[['HH']]. ",
@@ -231,6 +263,15 @@ add_swept_area_simple <- function(x,
   Distance2 <- (x$HaulDur / 60 * 1852 * x$GroundSpeed)
   badDist <- abs((x$Distance - Distance2)/x$Distance) > max_dist_dev
   x$Distance[ badDist ] <- NA
+
+  ## Hauls without oxygen: the distance is reconstructed from an assumed
+  ## duration. HaulDur in HH is not changed.
+  haul_dur <- x[["HH"]]$HaulDur
+  if (!is.null(no_oxygen_dur) && "HaulVal" %in% names(x[["HH"]])) {
+    no_oxy <- which(x[["HH"]]$HaulVal %in% "N")
+    haul_dur[no_oxy] <- no_oxygen_dur
+    x[["HH"]]$Distance[no_oxy] <- NA
+  }
 
   if (width == "WingSpread") {
     ## Beam trawl "wing spreads"
@@ -300,7 +341,7 @@ add_swept_area_simple <- function(x,
 
     ## Impute missing distances
     noDist <- which( is.na(x$Distance) )
-    x$Distance[ noDist ] <- (x$HaulDur[noDist] / 60 * 1852 * speed[noDist])
+    x$Distance[ noDist ] <- (haul_dur[noDist] / 60 * 1852 * speed[noDist])
   }
 
   ## Distances that were missing and have now been imputed

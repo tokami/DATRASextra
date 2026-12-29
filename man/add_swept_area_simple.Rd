@@ -9,10 +9,10 @@ add_swept_area_simple(
   min_speed = 1,
   min_dist = 0,
   max_dist_dev = 0.2,
-  impute_missing = FALSE,
   width = "WingSpread",
   verbose = TRUE,
-  full_report = FALSE
+  full_report = FALSE,
+  no_oxygen_dur = 7.5
 )
 }
 \arguments{
@@ -28,9 +28,6 @@ threshold are treated as missing. Defaults to \code{0}.}
 distance and distance reconstructed from \code{HaulDur} and \code{GroundSpeed}.
 Distances with larger deviations are treated as missing. Defaults to \code{0.2}.}
 
-\item{impute_missing}{Logical. Currently included for compatibility, but not
-used explicitly in the present implementation.}
-
 \item{width}{Character string specifying which spread column to use as trawl
 width. Must be either \code{"WingSpread"} (default) or \code{"DoorSpread"}. Use
 \code{"DoorSpread"} for surveys that record door spread but not wing spread.
@@ -44,6 +41,9 @@ missingness and imputation by survey and gear.}
 missingness counts (\code{na_DoorSpread}, \code{na_WingSpread}, \code{na_Distance},
 \code{na_HaulDur}, \code{na_GroundSpeed}) for the original input columns. Defaults
 to \code{FALSE}.}
+
+\item{no_oxygen_dur}{Tow duration in minutes assumed for hauls with
+\code{HaulVal == "N"} (no oxygen), or \code{NULL} to use the recorded values.}
 }
 \value{
 A \code{datras_raw} object with the following fields added to \code{HH}:
@@ -94,6 +94,8 @@ The function applies the following steps:
 selected spread column,
 \item removes distance values that differ too much from reconstructed
 distance based on speed and haul duration,
+\item discards the distance of hauls without oxygen (\code{HaulVal == "N"}), so
+that it is reconstructed from \code{no_oxygen_dur},
 \item when \code{width = "WingSpread"}: applies fixed widths for selected beam
 trawl gear codes,
 \item imputes missing spread values using gear-specific medians,
