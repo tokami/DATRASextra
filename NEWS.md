@@ -4,7 +4,17 @@
 
 * `add_swept_area(method = "simple")` assumes a tow of 7.5 min for hauls without oxygen (`HaulVal == "N"`, BITS only), with the new argument `no_oxygen_dur`. These hauls are recorded with a duration of 0 min or of a standard tow, depending on the country. With a swept area of 0, their catch rate was not finite, and `calc_stratified_index()` dropped them, although their zero catch is real. `HaulDur` is not changed. `no_oxygen_dur = NULL` restores the old behaviour.
 
+* `calc_stratified_index()` gives other standard errors and confidence intervals; `index` is unchanged. Strata with a single haul now get the pooled within-stratum variance of the other strata, instead of adding nothing to the variance, which made `se` too small. The confidence intervals use Satterthwaite's approximation of the degrees of freedom, instead of the number of strata minus one.
+
+* `calc_stratified_index(cpue_method = "per_hour")` assumes a tow of 7.5 min for hauls without oxygen (`HaulVal == "N"`), as `add_swept_area()`, with the new argument `no_oxygen_dur`. Those with a recorded duration of 0 were dropped before.
+
+* `add_total_weight_by_haul(per_minute = TRUE)` also assumes a tow of 7.5 min for hauls without oxygen, with the new argument `no_oxygen_dur`. `HaulWgtPerMin` was `NaN` for those with a recorded duration of 0, and is now 0.
+
 * The argument `impute_missing` of `add_swept_area()` is deprecated. It never had an effect: missing values are always imputed with `method = "simple"`.
+
+## New features
+
+* `calc_stratified_index()` warns when the strata sampled differ between years, and gains `common_strata` to use only the strata sampled in every year (default `FALSE`).
 
 ## Bug fixes
 

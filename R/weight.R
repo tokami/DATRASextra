@@ -505,6 +505,12 @@ add_weight_at_length <- function(x,
 ##'   `HaulWgt` divided by haul duration in minutes. If `FALSE`, only `HaulWgt`
 ##'   is added.
 ##'
+##' @param no_oxygen_dur Tow duration in minutes assumed for hauls with
+##'   `HaulVal == "N"` (no oxygen, BITS only) in `HaulWgtPerMin`, as in
+##'   [add_swept_area()]. Their recorded duration is often 0, which would give
+##'   `NaN` although their zero catch is real. Default `7.5`; `NULL` uses the
+##'   recorded duration.
+##'
 ##' @details
 ##' If weight-at-length information is not already present, the function first
 ##' calls [add_weight_at_length()] to create `x[["HH"]][["Wgt"]]`. Otherwise the
@@ -569,7 +575,8 @@ add_total_weight_by_haul <- function(x,
                                      length_cuts = NULL,
                                      per_minute = FALSE,
                                      weight_unit = c("kg", "g"),
-                                     lw_unit = NULL) {
+                                     lw_unit = NULL,
+                                     no_oxygen_dur = 7.5) {
 
   ## Before match.arg(), which makes lw_source count as supplied
   lw_supplied <- c(lw_pars = !is.null(lw_pars), lw_unit = !is.null(lw_unit),
@@ -581,6 +588,7 @@ add_total_weight_by_haul <- function(x,
   weight_unit <- match.arg(weight_unit)
 
   .check_class_datras(x)
+  .check_no_oxygen_dur(no_oxygen_dur)
 
   if (!.has_weight_at_length(x)) {
     x <- add_weight_at_length(x,
@@ -623,15 +631,16 @@ add_total_weight_by_haul <- function(x,
 
 
   if (isTRUE(per_minute)) {
+    haul_dur <- .tow_duration(x[["HH"]], no_oxygen_dur)
     if (inherits(x[["HH"]][["HaulWgt"]], "matrix")) {
       x[["HH"]][["HaulWgtPerMin"]] <- sweep(
         x[["HH"]][["HaulWgt"]],
         MARGIN = 1,
-        STATS = x[["HH"]]$HaulDur,
+        STATS = haul_dur,
         FUN = "/"
       )
     } else {
-      x[["HH"]][["HaulWgtPerMin"]] <- x[["HH"]][["HaulWgt"]] / x[["HH"]]$HaulDur
+      x[["HH"]][["HaulWgtPerMin"]] <- x[["HH"]][["HaulWgt"]] / haul_dur
     }
   }
 

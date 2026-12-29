@@ -313,3 +313,24 @@ testthat::test_that("reference tables are found without attaching the package", 
                                   stderr = FALSE))
   testthat::expect_equal(utils::tail(out, 1), "TRUE TRUE")
 })
+
+testthat::test_that("HaulWgtPerMin is 0 for hauls without oxygen", {
+  x <- subset(mini, Survey == "BITS")
+  x <- suppressMessages(suppressWarnings(add_numbers_at_length(x)))
+  run <- function(...) {
+    suppressMessages(suppressWarnings(
+      add_total_weight_by_haul(x, per_minute = TRUE, ...)))[["HH"]]
+  }
+  hh <- run()
+  no_oxy <- hh$HaulVal %in% "N"
+  testthat::expect_true(any(hh$HaulDur[no_oxy] == 0))
+  testthat::expect_true(all(hh$HaulWgtPerMin[no_oxy] == 0))
+  testthat::expect_equal(hh$HaulWgtPerMin[!no_oxy],
+                         (hh$HaulWgt / hh$HaulDur)[!no_oxy])
+
+  cuts <- run(length_cuts = c(0, 20, Inf))
+  testthat::expect_false(any(is.nan(cuts$HaulWgtPerMin)))
+
+  old <- run(no_oxygen_dur = NULL)
+  testthat::expect_true(any(is.nan(old$HaulWgtPerMin[no_oxy])))
+})

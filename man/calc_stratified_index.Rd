@@ -11,7 +11,9 @@ calc_stratified_index(
   cpue_method = c("per_swept_area", "per_hour", "count"),
   by = "Year",
   stratum_areas = NULL,
-  confidence_level = 0.95
+  confidence_level = 0.95,
+  common_strata = FALSE,
+  no_oxygen_dur = 7.5
 )
 }
 \arguments{
@@ -43,6 +45,17 @@ equally.}
 
 \item{confidence_level}{Numeric; coverage probability for the confidence
 interval. Default \code{0.95}.}
+
+\item{common_strata}{Logical. If \code{TRUE}, only strata sampled in every year
+are used, separately for each combination of the other \code{by} columns (e.g.
+within each quarter). Requires \code{"Year"} in \code{by}. Default \code{FALSE}, see
+Details.}
+
+\item{no_oxygen_dur}{Tow duration in minutes assumed for hauls with
+\code{HaulVal == "N"} (no oxygen, BITS only) with \code{cpue_method = "per_hour"},
+as in \code{\link[=add_swept_area]{add_swept_area()}}. Their recorded duration is often 0, which would
+drop these hauls although their zero catch is real. Default \code{7.5}; \code{NULL}
+uses the recorded duration.}
 }
 \value{
 A data frame with one row per \code{by}-group x length-group combination
@@ -68,10 +81,27 @@ The stratified index is:
 with design-based variance
 \deqn{\widehat{\mathrm{Var}}(\hat{Y}) =
   \frac{\sum_h A_h^2\, s_h^2 / n_h}{(\sum_h A_h)^2}}
-summed over strata with \eqn{n_h \ge 2}. Strata with a single haul
-contribute to the index but not to the variance; a warning is issued when
-this occurs. Confidence intervals use a t-distribution with degrees of
-freedom equal to the number of multi-haul strata minus one.
+For strata with a single haul, \eqn{s_h^2} is not defined and is replaced by
+the pooled within-stratum variance of the other strata of the same
+\code{by}-group; a warning is issued when this occurs. If all strata have a single
+haul, \code{se}, \code{cv} and the confidence limits are \code{NA}. Confidence intervals use
+a t-distribution with Satterthwaite's approximation of the degrees of
+freedom, which accounts for unequal variances and numbers of hauls.
+
+The intervals can be wide when few strata have catches, where the degrees of
+freedom approach 1. This reflects how little the data say: in simulations
+resampling hauls of NS-IBTS, 95\% intervals covered the true mean in 70-96\% of
+the cases (88\% on average), and narrower alternatives (degrees of freedom
+from the number of hauls or strata, log-normal, bootstrap) in fewer cases on
+average. For rare or patchy species, treat the intervals as too narrow
+rather than too wide, and prefer a model-based index.
+
+Each year uses the strata sampled in that year. When these differ between
+years, a change in coverage can look like a change in abundance, and a
+warning gives the number of strata sampled in every year.
+\code{common_strata = TRUE} restricts the index to these. This is not the default,
+since a single year with poor coverage can remove most or all strata, and
+since the index then only represents the area sampled throughout.
 }
 \examples{
 \dontrun{

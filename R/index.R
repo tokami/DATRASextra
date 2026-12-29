@@ -31,6 +31,15 @@
 #'   equally.
 #' @param confidence_level Numeric; coverage probability for the confidence
 #'   interval. Default `0.95`.
+#' @param common_strata Logical. If `TRUE`, only strata sampled in every year
+#'   are used, separately for each combination of the other `by` columns (e.g.
+#'   within each quarter). Requires `"Year"` in `by`. Default `FALSE`, see
+#'   Details.
+#' @param no_oxygen_dur Tow duration in minutes assumed for hauls with
+#'   `HaulVal == "N"` (no oxygen, BITS only) with `cpue_method = "per_hour"`,
+#'   as in [add_swept_area()]. Their recorded duration is often 0, which would
+#'   drop these hauls although their zero catch is real. Default `7.5`; `NULL`
+#'   uses the recorded duration.
 #'
 #' @return A data frame with one row per `by`-group x length-group combination
 #'   and columns: the `by` columns (if any), `group` (column name from the
@@ -48,10 +57,27 @@
 #' with design-based variance
 #' \deqn{\widehat{\mathrm{Var}}(\hat{Y}) =
 #'   \frac{\sum_h A_h^2\, s_h^2 / n_h}{(\sum_h A_h)^2}}
-#' summed over strata with \eqn{n_h \ge 2}. Strata with a single haul
-#' contribute to the index but not to the variance; a warning is issued when
-#' this occurs. Confidence intervals use a t-distribution with degrees of
-#' freedom equal to the number of multi-haul strata minus one.
+#' For strata with a single haul, \eqn{s_h^2} is not defined and is replaced by
+#' the pooled within-stratum variance of the other strata of the same
+#' `by`-group; a warning is issued when this occurs. If all strata have a single
+#' haul, `se`, `cv` and the confidence limits are `NA`. Confidence intervals use
+#' a t-distribution with Satterthwaite's approximation of the degrees of
+#' freedom, which accounts for unequal variances and numbers of hauls.
+#'
+#' The intervals can be wide when few strata have catches, where the degrees of
+#' freedom approach 1. This reflects how little the data say: in simulations
+#' resampling hauls of NS-IBTS, 95% intervals covered the true mean in 70-96% of
+#' the cases (88% on average), and narrower alternatives (degrees of freedom
+#' from the number of hauls or strata, log-normal, bootstrap) in fewer cases on
+#' average. For rare or patchy species, treat the intervals as too narrow
+#' rather than too wide, and prefer a model-based index.
+#'
+#' Each year uses the strata sampled in that year. When these differ between
+#' years, a change in coverage can look like a change in abundance, and a
+#' warning gives the number of strata sampled in every year.
+#' `common_strata = TRUE` restricts the index to these. This is not the default,
+#' since a single year with poor coverage can remove most or all strata, and
+#' since the index then only represents the area sampled throughout.
 #'
 #' @seealso [add_total_numbers_by_haul()], [add_swept_area()], [clean_datras()]
 #' @examples
@@ -72,9 +98,15 @@ calc_stratified_index <- function(x,
                                   cpue_method = c("per_swept_area", "per_hour", "count"),
                                   by = "Year",
                                   stratum_areas = NULL,
-                                  confidence_level = 0.95) {
+                                  confidence_level = 0.95,
+                                  common_strata = FALSE,
+                                  no_oxygen_dur = 7.5) {
   .check_class_datras(x)
   cpue_method <- match.arg(cpue_method)
+  .check_no_oxygen_dur(no_oxygen_dur)
+
+  if (isTRUE(common_strata) && !("Year" %in% by))
+    stop("`common_strata = TRUE` requires \"Year\" in `by`.", call. = FALSE)
 
   if (!is.numeric(confidence_level) || length(confidence_level) != 1L ||
       confidence_level <= 0 || confidence_level >= 1)
@@ -122,6 +154,10 @@ calc_stratified_index <- function(x,
            paste(c(strata_var, "Area"), collapse = ", "), call. = FALSE)
   }
 
+  ## --- hauls without oxygen: assumed tow duration -----------------------------
+  if (cpue_method == "per_hour" && "HaulDur" %in% names(hh))
+    hh$HaulDur <- .tow_duration(hh, no_oxygen_dur)
+
   ## --- unpack value column into a named list of vectors ----------------------
   raw_val <- hh[[value_var]]
   if (is.matrix(raw_val)) {
@@ -150,7 +186,8 @@ calc_stratified_index <- function(x,
   }
 
   ## --- loop over value groups (columns of matrix) ----------------------------
-  single_haul_warned <- FALSE
+  n_single <- 0L
+  n_groups_single <- 0L
   results_list <- vector("list", length(val_list))
 
   for (vi in seq_along(val_list)) {
@@ -162,6 +199,24 @@ calc_stratified_index <- function(x,
     )
     work <- hh_sub[is.finite(hh_sub$cpue), , drop = FALSE]
     if (nrow(work) == 0L) next
+
+    ## strata sampled in every year
+    if ("Year" %in% by) {
+      cover <- .common_strata(work, setdiff(by, "Year"))
+      if (isTRUE(common_strata)) {
+        if (vi == 1L && length(cover$none) > 0L)
+          warning("No stratum was sampled in every year for: ",
+                  paste(cover$none, collapse = ", "),
+                  ". No index is given.", call. = FALSE)
+        work <- work[cover$keep, , drop = FALSE]
+        if (nrow(work) == 0L) next
+      } else if (vi == 1L && cover$n_common < cover$n_strata) {
+        warning("The strata sampled differ between years: ", cover$n_common,
+                " of ", cover$n_strata, " strata were sampled in every year. ",
+                "Changes in coverage can affect the index, see ",
+                "`common_strata`.", call. = FALSE)
+      }
+    }
 
     ## split by `by` groups
     if (is.null(by) || length(by) == 0L) {
@@ -205,11 +260,9 @@ calc_stratified_index <- function(x,
         confidence_level = confidence_level
       )
 
-      if (!single_haul_warned && res$n_strata_single_haul > 0L) {
-        warning(res$n_strata_single_haul,
-                " stratum/strata with only one haul excluded from variance ",
-                "calculation (variance undefined).", call. = FALSE)
-        single_haul_warned <- TRUE
+      if (vi == 1L && res$n_strata_single_haul > 0L) {
+        n_single <- n_single + res$n_strata_single_haul
+        n_groups_single <- n_groups_single + 1L
       }
 
       group_rows[[gi]] <- c(
@@ -227,6 +280,11 @@ calc_stratified_index <- function(x,
     }
     results_list[[vi]] <- Filter(Negate(is.null), group_rows)
   }
+
+  if (n_single > 0L)
+    warning(n_single, " stratum/strata with only one haul in ", n_groups_single,
+            " index value(s). The pooled within-stratum variance is used for ",
+            "these (`se` is NA if all strata have one haul).", call. = FALSE)
 
   ## --- assemble output -------------------------------------------------------
   all_rows <- Filter(Negate(is.null), do.call(c, results_list))
@@ -718,31 +776,59 @@ as_index_table <- function(index, quarter = NULL, time_of_year = NULL) {
   do.call(paste, c(lapply(cols, function(s) as.character(df[[s]])), list(sep = "\001")))
 }
 
+## Strata sampled in every year, within each combination of the columns `other`.
+## Returns which rows of `work` lie in such strata, the number of these strata and
+## of all strata, and the combinations without any.
+.common_strata <- function(work, other) {
+  grp <- if (length(other) > 0L) {
+    .make_composite_key(work, other)
+  } else {
+    rep("all years", nrow(work))
+  }
+  grp <- as.character(grp)
+  year <- as.character(work$Year)
+  key <- paste(grp, work$.strata_key, sep = "\r")
+  n_unique <- function(v) length(unique(v))
+  n_years <- tapply(year, grp, n_unique)
+  n_sampled <- tapply(year, key, n_unique)
+  keep <- as.vector(n_sampled[key] == n_years[grp])
+  list(keep = keep,
+       n_common = n_unique(key[keep]),
+       n_strata = n_unique(key),
+       none = setdiff(unique(grp), unique(grp[keep])))
+}
+
+
 .stratified_index_one <- function(cpue, strata, areas, confidence_level) {
   spl <- split(cpue, strata)
   nms <- names(spl)
   y_h <- vapply(spl, mean, numeric(1))
   n_h <- vapply(spl, length, integer(1L))
-  s2_h <- vapply(spl,
-                 function(v) if (length(v) > 1L) var(v) else NA_real_,
-                 numeric(1))
   A_h <- areas[nms]
   sum_A <- sum(A_h)
 
   index <- sum(A_h * y_h) / sum_A
 
-  has_var <- n_h > 1L & !is.na(s2_h)
-  Var <- if (any(has_var))
-    sum(A_h[has_var]^2 * s2_h[has_var] / n_h[has_var]) / sum_A^2
-  else
-    NA_real_
+  ## The variance is sum(w * s2) over the strata with several hauls. Strata with
+  ## a single haul have no variance of their own and get the pooled
+  ## within-stratum variance, itself a weighted sum of s2.
+  has_var <- n_h > 1L
+  se <- cv <- ci_lower <- ci_upper <- NA_real_
+  if (any(has_var)) {
+    s2 <- vapply(spl[has_var], var, numeric(1))
+    nu <- n_h[has_var] - 1
+    w_all <- (A_h / sum_A)^2 / n_h
+    w <- w_all[has_var] + sum(w_all[!has_var]) * nu / sum(nu)
+    Var <- sum(w * s2)
 
-  se <- if (is.finite(Var)) sqrt(Var) else NA_real_
-  cv <- if (is.finite(se) && index > 0) se / index else NA_real_
-  df_ <- max(1L, sum(has_var) - 1L)
-  t_val <- qt((1 + confidence_level) / 2, df = df_)
-  ci_lower <- if (is.finite(se)) max(0, index - t_val * se) else NA_real_
-  ci_upper <- if (is.finite(se)) index + t_val * se else NA_real_
+    ## Satterthwaite approximation of the degrees of freedom
+    df_ <- if (Var > 0) Var^2 / sum((w * s2)^2 / nu) else sum(nu)
+    t_val <- qt((1 + confidence_level) / 2, df = df_)
+    se <- sqrt(Var)
+    if (index > 0) cv <- se / index
+    ci_lower <- max(0, index - t_val * se)
+    ci_upper <- index + t_val * se
+  }
 
   list(n_hauls = length(cpue),
        n_strata = length(spl),

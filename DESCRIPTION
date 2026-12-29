@@ -1,7 +1,7 @@
 Package: DATRASextra
 Title: Download, Process and Analyse ICES DATRAS Trawl Survey Data
-Version: 0.6.5	
-Date: 2026-12-29
+Version: 0.6.6
+Date: 2026-12-30
 Authors@R:
     c(person("Tobias", "Mildenberger",
            role = c("aut", "cre"),

@@ -14,7 +14,8 @@ add_total_weight_by_haul(
   length_cuts = NULL,
   per_minute = FALSE,
   weight_unit = c("kg", "g"),
-  lw_unit = NULL
+  lw_unit = NULL,
+  no_oxygen_dur = 7.5
 )
 }
 \arguments{
@@ -53,6 +54,12 @@ package) is taken to be in g.}
 
 \item{lw_unit}{Units of custom \code{lw_pars}, passed to
 \code{\link[=add_weight_at_length]{add_weight_at_length()}}.}
+
+\item{no_oxygen_dur}{Tow duration in minutes assumed for hauls with
+\code{HaulVal == "N"} (no oxygen, BITS only) in \code{HaulWgtPerMin}, as in
+\code{\link[=add_swept_area]{add_swept_area()}}. Their recorded duration is often 0, which would give
+\code{NaN} although their zero catch is real. Default \code{7.5}; \code{NULL} uses the
+recorded duration.}
 }
 \value{
 A \code{datras_raw} object with \code{HaulWgt} added to \code{HH}. If

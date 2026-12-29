@@ -233,11 +233,7 @@ add_swept_area_simple <- function(x,
 
   width <- match.arg(width, c("WingSpread", "DoorSpread"))
 
-  if (!is.null(no_oxygen_dur) &&
-        !(is.numeric(no_oxygen_dur) && length(no_oxygen_dur) == 1 &&
-            is.finite(no_oxygen_dur) && no_oxygen_dur > 0))
-    stop("`no_oxygen_dur` must be a single positive number (minutes) or NULL.",
-         call. = FALSE)
+  .check_no_oxygen_dur(no_oxygen_dur)
 
   if (!width %in% names(x[["HH"]]))
     stop("Column '", width, "' not found in x[['HH']]. ",
@@ -266,10 +262,9 @@ add_swept_area_simple <- function(x,
 
   ## Hauls without oxygen: the distance is reconstructed from an assumed
   ## duration. HaulDur in HH is not changed.
-  haul_dur <- x[["HH"]]$HaulDur
+  haul_dur <- .tow_duration(x[["HH"]], no_oxygen_dur)
   if (!is.null(no_oxygen_dur) && "HaulVal" %in% names(x[["HH"]])) {
     no_oxy <- which(x[["HH"]]$HaulVal %in% "N")
-    haul_dur[no_oxy] <- no_oxygen_dur
     x[["HH"]]$Distance[no_oxy] <- NA
   }
 
@@ -374,6 +369,24 @@ add_swept_area_simple <- function(x,
 
 
 ## Internal functions ------------------------------------------------------------
+
+.check_no_oxygen_dur <- function(no_oxygen_dur) {
+  if (!is.null(no_oxygen_dur) &&
+        !(is.numeric(no_oxygen_dur) && length(no_oxygen_dur) == 1 &&
+            is.finite(no_oxygen_dur) && no_oxygen_dur > 0))
+    stop("`no_oxygen_dur` must be a single positive number (minutes) or NULL.",
+         call. = FALSE)
+}
+
+
+## HaulDur, with the assumed duration for hauls without oxygen (HaulVal "N")
+.tow_duration <- function(hh, no_oxygen_dur) {
+  haul_dur <- hh$HaulDur
+  if (!is.null(no_oxygen_dur) && "HaulVal" %in% names(hh))
+    haul_dur[hh$HaulVal %in% "N"] <- no_oxygen_dur
+  haul_dur
+}
+
 
 ## Number of beam trawls towed per haul. For beam trawls, GearEx == "DB" means
 ## double beam, i.e. catches from two beam trawls added; 1 for all other hauls.
